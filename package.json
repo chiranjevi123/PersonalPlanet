@@ -1,0 +1,17 @@
+{
+  "name": "personal-planet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal Planet mobile web app and shared-globe backend",
+  "scripts": {
+    "test:web": "node --test web/gesture-engine.test.mjs web/earth-pulse.test.mjs web/shared-globes.test.mjs web/timeutils.test.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

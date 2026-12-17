@@ -10,6 +10,7 @@ import numpy as np
 
 from controls import Controls
 from city_gallery import CityGallery
+from earth_pulse import LAYER_SOURCES, EarthPulseClient
 from missions import MissionController
 from renderer import Earth
 from settings import Settings
@@ -223,7 +224,8 @@ def _draw_city_gallery(frame, renderer, gallery, button_rects, now=None,
 
 
 def _panel(frame, renderer, control, fps, buttons, missions=None,
-           gallery=None, gallery_buttons=None, now=None, interaction=None):
+           gallery=None, gallery_buttons=None, now=None, interaction=None,
+           pulse=None, pulse_buttons=None):
     height, width = frame.shape[:2]
     overlay = frame.copy()
     cv2.rectangle(overlay, (0, 0), (width, 116), (26, 18, 16), -1)
@@ -254,6 +256,7 @@ def _panel(frame, renderer, control, fps, buttons, missions=None,
         ("B  Space", renderer.show_space, "space"),
         ("O  Borders", renderer.show_country_borders, "borders"),
         ("W  Weather", renderer.show_weather, "weather"),
+        ("I  Pulse", renderer.show_earth_pulse, "earth_pulse"),
         ("H  Hide Hands", getattr(renderer, "show_hand_landmarks", True) is False,
          "hide_hands"),
         ("R  Reset", False, "reset"),
@@ -330,6 +333,7 @@ def _panel(frame, renderer, control, fps, buttons, missions=None,
                        gallery if control.visible else None,
                        {} if gallery_buttons is None else gallery_buttons, now,
                        interaction)
+    _draw_earth_pulse(frame, renderer, pulse, pulse_buttons, now, interaction)
 
     help_text = ("GESTURES  Two pinches summon  |  Pinch + two fingers swipe to rotate  |  "
                  "Two open palms pause / resume  |  Hold fist to dismiss")
@@ -341,11 +345,82 @@ def _panel(frame, renderer, control, fps, buttons, missions=None,
     return frame
 
 
+def _draw_earth_pulse(frame, renderer, pulse, pulse_buttons=None, now=None,
+                      interaction=None):
+    """Draw the data-layer selector and source-aware selected-event card."""
+    if pulse_buttons is not None:
+        pulse_buttons.clear()
+    if pulse is None or not renderer.show_earth_pulse:
+        return
+    height, width = frame.shape[:2]
+    card_width = min(350, width - 32)
+    card_height = min(176, height - 330)
+    if card_width < 220 or card_height < 120:
+        return
+    x0, y0 = 16, 258
+    x1, y1 = x0 + card_width, min(height - 66, y0 + card_height)
+    card = frame.copy()
+    _rounded_rectangle(card, (x0, y0, x1, y1), (24, 20, 32), 15)
+    cv2.addWeighted(card, 0.91, frame, 0.09, 0, frame)
+    _rounded_rectangle(frame, (x0, y0, x1, y1), (180, 111, 255), 15, 1)
+    cv2.putText(frame, "EARTH PULSE  /  LIVE DATA", (x0 + 13, y0 + 23),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.39, (226, 208, 255), 1, cv2.LINE_AA)
+
+    available_width = card_width - 20
+    specs = (("earthquakes", "QUAKES"), ("wildfires", "FIRES"),
+             ("air_quality", "AIR QUALITY"))
+    tab_y0, tab_y1 = y0 + 32, y0 + 60
+    tab_width = available_width // len(specs)
+    for index, (layer, label) in enumerate(specs):
+        bx0 = x0 + 10 + index * tab_width
+        bx1 = x0 + 10 + (index + 1) * tab_width
+        rect = (bx0, tab_y0, bx1 - 4, tab_y1)
+        button_id = f"pulse:{layer}"
+        if pulse_buttons is not None:
+            pulse_buttons[layer] = rect
+        hovered, pressed = _button_feedback(interaction, button_id,
+                                            time.perf_counter() if now is None else now)
+        selected = pulse.layer == layer
+        color = ((193, 132, 255) if pressed else (112, 76, 151) if hovered else
+                 (83, 54, 116) if selected else (44, 39, 55))
+        _rounded_rectangle(frame, rect, color, 7)
+        text_scale = 0.30 if layer != "air_quality" else 0.25
+        text_width = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, text_scale, 1)[0][0]
+        tx = bx0 + max(3, ((bx1 - bx0 - 4) - text_width) // 2)
+        cv2.putText(frame, label, (tx, y0 + 51), cv2.FONT_HERSHEY_SIMPLEX,
+                    text_scale, (245, 240, 255), 1, cv2.LINE_AA)
+
+    count = len(pulse.events)
+    status = f"{count} records  ·  updated {pulse.updated_label}"
+    cv2.putText(frame, status[:45], (x0 + 12, y0 + 79),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.30, (177, 206, 224), 1, cv2.LINE_AA)
+    selected = pulse.selected_event
+    text_y = y0 + 101
+    if selected is not None:
+        cv2.putText(frame, selected.title[:39], (x0 + 12, text_y),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.34, (250, 244, 255), 1, cv2.LINE_AA)
+        cv2.putText(frame, selected.detail[:49], (x0 + 12, text_y + 19),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.27, (206, 214, 231), 1, cv2.LINE_AA)
+        timestamp = selected.observed_at or "Observation time unavailable"
+        cv2.putText(frame, timestamp[:45], (x0 + 12, text_y + 36),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.27, (153, 192, 215), 1, cv2.LINE_AA)
+    else:
+        message = ("Click a globe marker for details" if count else pulse.status)
+        cv2.putText(frame, message[:48], (x0 + 12, text_y),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.29, (218, 224, 239), 1, cv2.LINE_AA)
+    source = LAYER_SOURCES[pulse.layer]
+    cv2.putText(frame, source[:50], (x0 + 12, y1 - 13),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.25, (190, 157, 226), 1, cv2.LINE_AA)
+
+
 def _button_at(state, x, y):
     """Return the stable UI id under a pointer, prioritizing the gallery."""
     for name, (x0, y0, x1, y1) in state.get("gallery_buttons", {}).items():
         if x0 <= x <= x1 and y0 <= y <= y1:
             return f"gallery:{name}"
+    for name, (x0, y0, x1, y1) in state.get("pulse_buttons", {}).items():
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            return f"pulse:{name}"
     for name, (x0, y0, x1, y1) in state.get("buttons", {}).items():
         if x0 <= x <= x1 and y0 <= y <= y1:
             return f"top:{name}"
@@ -383,6 +458,19 @@ def _mouse(event, x, y, flags, state):
                 gallery.close()
         return
 
+    if button_id and button_id.startswith("pulse:"):
+        pulse = state.get("pulse")
+        if pulse is not None:
+            layer = button_id.split(":", 1)[1]
+            pulse.set_layer(layer)
+            renderer = state["renderer"]
+            renderer.earth_pulse_layer = layer
+            renderer.pulse_events = pulse.events
+            renderer.pulse_selected_event = None
+            pulse.refresh_if_due(time.perf_counter(), force=True)
+            _save_preferences(state)
+        return
+
     changed = False
     if button_id and button_id.startswith("top:"):
         name = button_id.split(":", 1)[1]
@@ -407,6 +495,12 @@ def _mouse(event, x, y, flags, state):
             changed = True
             if renderer.show_weather:
                 state["weather"].refresh_if_due(time.perf_counter())
+        elif name == "earth_pulse":
+            renderer.show_earth_pulse = not renderer.show_earth_pulse
+            changed = True
+            if renderer.show_earth_pulse and state.get("pulse") is not None:
+                state["pulse"].set_layer(renderer.earth_pulse_layer)
+                state["pulse"].refresh_if_due(time.perf_counter(), force=True)
         elif name == "explore":
             state["missions"].activate(renderer, state["control"])
             changed = True
@@ -427,7 +521,11 @@ def _mouse(event, x, y, flags, state):
             state["gallery"].close()
     elif button_id is None:
         renderer = state["renderer"]
-        if renderer.select_city_at(x, y):
+        selected_pulse = (state["pulse"].select_at(x, y, renderer)
+                          if renderer.show_earth_pulse and state.get("pulse") else None)
+        if selected_pulse is not None:
+            renderer.pulse_selected_event = selected_pulse
+        elif renderer.select_city_at(x, y):
             renderer.fly_to_city(renderer.selected_city, state["control"])
             state["gallery"].show(renderer.selected_city)
             changed = True
@@ -469,6 +567,7 @@ def main():
 
     camera = landmarker = None
     weather_client = None
+    pulse_client = None
     window_created = False
     settings = Settings()
     renderer = control = None
@@ -479,7 +578,7 @@ def main():
         renderer = Earth()
         for name in ("show_cities", "show_routes", "show_country_borders",
                      "show_weather", "show_atmosphere", "show_clouds", "show_space",
-                     "show_hand_landmarks"):
+                     "show_hand_landmarks", "show_earth_pulse", "earth_pulse_layer"):
             setattr(renderer, name, settings.values[name])
         renderer.selected_city = next(
             (city for city in renderer.city_markers
@@ -505,12 +604,17 @@ def main():
 
         camera = open_camera(camera_index)
         weather_client = WeatherClient()
+        pulse_client = EarthPulseClient(renderer.earth_pulse_layer)
+        if renderer.show_earth_pulse:
+            pulse_client.refresh_if_due(time.perf_counter(), force=True)
         cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(WINDOW, *window_size)
         window_created = True
         ui = {"renderer": renderer, "control": control,
               "weather": weather_client, "settings": settings,
+              "pulse": pulse_client,
               "gallery": gallery, "gallery_buttons": {},
+              "pulse_buttons": {},
               "missions": missions,
               "camera_index": camera_index, "fullscreen": fullscreen,
               "window_size": window_size, "buttons": {}}
@@ -541,11 +645,17 @@ def main():
                 weather_client.refresh_if_due(now)
                 renderer.weather_data = weather_client.data
                 renderer.weather_status = weather_client.status
+            if renderer.show_earth_pulse:
+                pulse_client.refresh_if_due(now)
+                renderer.earth_pulse_layer = pulse_client.layer
+                renderer.pulse_events = pulse_client.events
+                renderer.pulse_selected_event = pulse_client.selected_event
             background = (renderer.space_background(width, height)
                           if renderer.show_space else preview)
             frame = compose(renderer, control, background, hands)
             _panel(frame, renderer, control, fps, ui["buttons"], missions,
-                   gallery, ui["gallery_buttons"], now, ui)
+                   gallery, ui["gallery_buttons"], now, ui, pulse_client,
+                   ui["pulse_buttons"])
             cv2.imshow(WINDOW, frame)
             if not fullscreen:
                 try:
@@ -608,6 +718,12 @@ def main():
                 if renderer.show_weather:
                     weather_client.refresh_if_due(now)
                 _save_preferences(ui)
+            elif low == ord("i"):
+                renderer.show_earth_pulse = not renderer.show_earth_pulse
+                if renderer.show_earth_pulse:
+                    pulse_client.set_layer(renderer.earth_pulse_layer)
+                    pulse_client.refresh_if_due(now, force=True)
+                _save_preferences(ui)
             elif low == ord("b"):
                 renderer.show_space = not renderer.show_space
                 _save_preferences(ui)
@@ -630,6 +746,8 @@ def main():
             landmarker.close()
         if weather_client is not None:
             weather_client.close()
+        if pulse_client is not None:
+            pulse_client.close()
         if window_created:
             if renderer is not None:
                 if not fullscreen:

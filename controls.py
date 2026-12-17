@@ -159,6 +159,16 @@ class Controls:
         self._gesture_cooldown_until = -float("inf")
         self._camera_flight = None
 
+        # self._dismiss_requires=False
+        # self._camera_flight =None
+        # self._dismiss_required=True
+        # self._last_hands ={}
+        # self._hand_Seen={}
+        # self._hand_Seen = {}
+        # self._gesture_latched = False
+        # self._gesture_start=None
+        # self._gesture_cooldown_until=-float("inf")  
+
     # ----------------------------------------------
     # STATE
     # ----------------------------------------------
@@ -235,7 +245,6 @@ class Controls:
         )
 
         self.last_time = now
-
         # Brief tracking dropouts reuse the last landmarks to avoid gesture
         # flicker. Expired samples are discarded before gesture evaluation.
         for label, points in hands.items():

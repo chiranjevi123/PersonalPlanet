@@ -21,6 +21,8 @@ DEFAULTS = {
     "show_clouds": True,
     "show_space": False,
     "show_hand_landmarks": True,
+    "show_earth_pulse": False,
+    "earth_pulse_layer": "earthquakes",
     "selected_city": "New Delhi",
 }
 
@@ -51,6 +53,10 @@ class Settings:
             self.values["camera_index"] = max(0, min(self.values["camera_index"], 32))
             self.values["window_width"] = max(800, min(self.values["window_width"], 7680))
             self.values["window_height"] = max(500, min(self.values["window_height"], 4320))
+            if self.values["earth_pulse_layer"] not in (
+                "earthquakes", "wildfires", "air_quality"
+            ):
+                self.values["earth_pulse_layer"] = DEFAULTS["earth_pulse_layer"]
             self.error = ""
         except FileNotFoundError:
             pass
@@ -104,6 +110,8 @@ class Settings:
             show_clouds=renderer.show_clouds,
             show_space=renderer.show_space,
             show_hand_landmarks=getattr(renderer, "show_hand_landmarks", True),
+            show_earth_pulse=getattr(renderer, "show_earth_pulse", False),
+            earth_pulse_layer=getattr(renderer, "earth_pulse_layer", "earthquakes"),
             selected_city=renderer.selected_city.name,
         )
         return self.save()

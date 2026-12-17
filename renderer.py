@@ -71,6 +71,10 @@ class Earth:
         self.show_atmosphere = True
         self.show_clouds = True
         self.show_space = False
+        self.show_earth_pulse = False
+        self.earth_pulse_layer = "earthquakes"
+        self.pulse_events = []
+        self.pulse_selected_event = None
         self.gpu = False
         self.renderer_status = "CPU"
         self._gpu_failed = False
@@ -477,6 +481,8 @@ class Earth:
             self._draw_routes(frame, rotation, cx, cy, size)
         if self.show_cities:
             self._draw_cities(frame, rotation, cx, cy, size)
+        if self.show_earth_pulse:
+            self._draw_pulse_events(frame, rotation, cx, cy, size)
         return frame
 
     @staticmethod
@@ -562,6 +568,44 @@ class Earth:
                 marker_color = (100, 220, 255) if highlighted else (220, 220, 80)
                 cv2.circle(frame, tuple(xy[marker_index]), 4 if highlighted else 3,
                            marker_color, -1, cv2.LINE_AA)
+
+    def _draw_pulse_events(self, frame, rotation, cx, cy, size):
+        """Project public Earth Pulse records using the globe's map transform."""
+        radius = size / 2
+        for event in self.pulse_events:
+            point = self._geo_to_camera(
+                self._geo_vector(event.latitude, event.longitude), rotation
+            )
+            if point[2] <= 0:
+                continue
+            x, y = int(round(cx + point[0] * radius)), int(round(cy - point[1] * radius))
+            if not (0 <= x < frame.shape[1] and 0 <= y < frame.shape[0]):
+                continue
+            selected = event.id == getattr(self.pulse_selected_event, "id", None)
+            if event.layer == "earthquakes":
+                color = (45, 154, 255)
+                marker_radius = min(10, 4 + int(max(0, event.value or 0) * 0.45))
+            elif event.layer == "wildfires":
+                color = (50, 88, 255)
+                marker_radius = 5
+            else:
+                value = event.value
+                color = ((65, 205, 100) if value is None or value <= 50 else
+                         (40, 205, 235) if value <= 100 else
+                         (30, 145, 255) if value <= 150 else (70, 70, 245))
+                marker_radius = 6
+            if selected:
+                cv2.circle(frame, (x, y), marker_radius + 5,
+                           (245, 235, 155), 1, cv2.LINE_AA)
+            cv2.circle(frame, (x, y), marker_radius + 2,
+                       (24, 31, 45), -1, cv2.LINE_AA)
+            cv2.circle(frame, (x, y), marker_radius,
+                       color, -1, cv2.LINE_AA)
+            if selected:
+                label = event.title[:34]
+                cv2.putText(frame, label, (x + 9, y - 7),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.37,
+                            (246, 247, 252), 1, cv2.LINE_AA)
 
     def space_background(self, width, height, intensity=1.0):
         """Return a deterministic cached star field for the requested size."""

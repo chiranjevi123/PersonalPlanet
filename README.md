@@ -15,6 +15,7 @@ A hand-controlled Earth visualization built with Python, OpenCV, NumPy, and Medi
 - Real-time solar terminator and day/night shading, plus accurate IANA city-local clocks with daylight-saving time.
 - The solar position uses NOAA's fractional-year equation-of-time and declination model; bundled `tzdata` keeps city clocks correct on Windows. [NOAA solar equations](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF)
 - Optional live temperature, conditions, humidity, precipitation, wind, and cloud-cover overlays for mapped cities.
+- Earth Pulse layers for USGS earthquakes, NASA EONET open wildfire events, and Open-Meteo/CAMS modeled air-quality estimates. Event markers follow the same spherical projection as the globe; select a marker for source details and its timestamp.
 - A city-linked tourist slideshow with three landmarks for every mapped city. City photos are bundled for offline viewing, auto-advance every seven seconds, and show a dotted leader from the live projected city marker to a card outside the globe.
 - Photo credits, license labels, and source-file links are included in the gallery and [city photo source list](assets/city_galleries/SOURCES.md). The gallery assets use Wikimedia Commons photos with attribution-friendly licenses.
 - Clickable on-screen switches and keyboard shortcuts for display options.
@@ -78,6 +79,18 @@ python earth.py
 
 The Hand Landmarker model downloads into `models/` the first time the application runs. Select another webcam with `python earth.py --camera 1`.
 
+## New mobile-web version
+
+A separate mobile-first web prototype lives in [`web/`](web/README.md). **Personal Planet** is the corrected V1 direction: touch first, an optional Hand toggle, city-level My People pins, live times/daylight/weather context, invite links, and postcard sharing. It intentionally does not track live GPS location.
+
+Run it from the repository root with:
+
+```powershell
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000/web/`. See [`web/README.md`](web/README.md) for scope, privacy notes, and phase limitations.
+
 ## Gestures
 
 - Pinch with both hands, bring them together, then pull them apart to summon Earth.
@@ -102,6 +115,7 @@ The Hand Landmarker model downloads into `models/` the first time the applicatio
 | `C` | Toggle cloud layer |
 | `O` | Toggle country borders |
 | `W` | Toggle live weather overlay |
+| `I` | Toggle Earth Pulse data layers |
 | `H` | Hide or show the webcam hand landmark overlay |
 | `P` | Open or close the selected city's photo slideshow |
 | `B` | Toggle the space background |
@@ -113,9 +127,13 @@ The Hand Landmarker model downloads into `models/` the first time the applicatio
 | `X` | End the active mission |
 | `Enter` | Fly to the selected city |
 
-The top panel also has clickable Places, Cities, Routes, Glow, Clouds, Space, Borders, Weather, Explore, Hide Hands, and Reset controls. Hide Hands hides only the drawn landmark skeletons and pinch rings; webcam tracking remains active so gestures keep controlling the globe. Click a city marker to fly there and open its slideshow. Use the card's larger previous/next buttons, pause/play control, or close button; the buttons highlight when hovered and briefly press in when clicked. The dotted leader is calculated from the same spherical projection as the geographic layers, so it tracks the selected city during rotation; it hides when that city rotates to the far side of Earth.
+The top panel also has clickable Places, Cities, Routes, Glow, Clouds, Space, Borders, Weather, Pulse, Explore, Hide Hands, and Reset controls. Turn on **Pulse** (or press `I`), then select **Quakes**, **Fires**, or **Air Quality** in the Earth Pulse card. Select a visible globe marker to read its details and source time. Quakes use the USGS past-day M2.5+ feed; fires are curated open events from NASA EONET, not fire-perimeter polygons; air quality comes from the Open-Meteo/Copernicus CAMS model at mapped cities, not ground sensor stations. The layer card shows its data source, record count, refresh time, and selected record. Internet access is needed to refresh these feeds; the application keeps the last successful data in memory if a later refresh fails.
+
+Hide Hands hides only the drawn landmark skeletons and pinch rings; webcam tracking remains active so gestures keep controlling the globe. Click a city marker to fly there and open its slideshow. Use the card's larger previous/next buttons, pause/play control, or close button; the buttons highlight when hovered and briefly press in when clicked. The dotted leader is calculated from the same spherical projection as the geographic layers, so it tracks the selected city during rotation; it hides when that city rotates to the far side of Earth.
 
 Weather is fetched in the background when the overlay is enabled and refreshes every 15 minutes. It requires an internet connection; the rest of the globe works offline. Weather values are current model conditions for the listed cities, not a live radar feed. The in-app weather card credits Open-Meteo; its free API is for non-commercial use and requires attribution. See the [API terms](https://open-meteo.com/en/terms) and [data licence](https://open-meteo.com/en/license) before distributing or using it commercially.
+
+Earth Pulse data-source notes: [USGS recent earthquake GeoJSON](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php), [NASA EONET natural-event API](https://eonet.gsfc.nasa.gov/docs/v3), and [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api). Earth Pulse is an educational visualization, not an emergency alert or safety service. Air-quality values are model estimates and should not be used as health or exposure advice.
 
 ## Renderer status
 
@@ -159,6 +177,7 @@ The self-test initializes MediaPipe and rendering without opening a webcam. The 
 ├── settings.py             Persistent validated preferences
 ├── app_paths.py            Resource and user-data locations
 ├── weather.py              Optional asynchronous current-weather client
+├── web/                    New mobile-first Personal Planet web version
 ├── 3d-globe.spec           PyInstaller Windows bundle recipe
 ├── build_windows.ps1       Windows portable-folder build script
 ├── install_windows.ps1     Per-user installer copied into the build

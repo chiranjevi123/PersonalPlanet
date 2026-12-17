@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Personal Planet" />
+  <title>Personal Planet — Your people. Their time.</title>
+  <meta name="description" content="A no-tracking living globe for your people, their places, local times, daylight, weather and shared moments." />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>Personal Planet</h1>
+          <p>Your people. Their time.</p>
+        </div>
+      </div>
+
+      <div class="mode-toggle" role="tablist" aria-label="Control mode">
+        <button id="touchModeBtn" class="mode-btn active" type="button" role="tab" aria-selected="true">Touch</button>
+        <button id="handModeBtn" class="mode-btn" type="button" role="tab" aria-selected="false">Hand</button>
+      </div>
+
+      <div class="top-actions">
+        <button id="layersBtn" class="icon-btn" type="button" aria-expanded="false" aria-controls="layersPanel" aria-label="Globe layers">
+          <span aria-hidden="true">☰</span>
+          <span class="people-btn-label">Layers</span>
+        </button>
+        <button id="peopleBtn" class="icon-btn" type="button" aria-label="Open people list">
+          <span aria-hidden="true">◎</span>
+          <span class="people-btn-label">People</span>
+          <span id="peopleCount" class="count-badge" hidden>0</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="layersPanel" class="layers-panel" hidden>
+      <div class="layers-head">
+        <strong>Globe layers</strong>
+        <button id="closeLayersBtn" class="icon-btn small-icon" type="button" aria-label="Close layers">×</button>
+      </div>
+      <label class="toggle-row"><span>Country borders</span><input id="layerBorders" type="checkbox" checked /></label>
+      <label class="toggle-row"><span>City markers</span><input id="layerCities" type="checkbox" checked /></label>
+      <label class="toggle-row"><span>Flight routes</span><input id="layerRoutes" type="checkbox" checked /></label>
+      <label class="toggle-row"><span>Clouds</span><input id="layerClouds" type="checkbox" checked /></label>
+      <label class="toggle-row"><span>Stars</span><input id="layerStars" type="checkbox" checked /></label>
+      <label class="toggle-row"><span>Earth Pulse</span><input id="layerPulse" type="checkbox" /></label>
+      <div class="pulse-tabs" aria-label="Earth Pulse layer">
+        <button type="button" class="pulse-tab active" data-pulse-layer="earthquakes">Quakes</button>
+        <button type="button" class="pulse-tab" data-pulse-layer="wildfires">Fires</button>
+        <button type="button" class="pulse-tab" data-pulse-layer="air_quality">Air Quality</button>
+      </div>
+      <p id="pulseStatus" class="pulse-status">Earth Pulse is off. Turn it on to load live public data.</p>
+      <button id="pulseRefreshBtn" class="secondary-btn small" type="button">Refresh data</button>
+    </div>
+
+    <section id="pulseCard" class="pulse-card" hidden aria-label="Earth Pulse event details">
+      <button id="closePulseBtn" class="icon-btn small-icon sheet-close" type="button" aria-label="Close event details">×</button>
+      <span id="pulseEyebrow" class="eyebrow">USGS · M2.5+ past day</span>
+      <h3 id="pulseTitle">Event</h3>
+      <p id="pulseDetail"></p>
+      <p id="pulseMeta" class="pulse-meta"></p>
+      <a id="pulseLink" class="pulse-link" href="#" target="_blank" rel="noreferrer">View source</a>
+    </section>
+
+    <section id="missionCard" class="mission-card" hidden aria-label="Guided mission">
+      <div class="mission-top">
+        <span id="missionEyebrow">Mission 1/3 · Stop 1/4</span>
+        <div class="mission-top-actions">
+          <button id="missionEndBtn" class="text-btn" type="button">End</button>
+          <button id="missionMinimizeBtn" class="icon-btn small-icon" type="button" aria-label="Minimize mission" title="Minimize">–</button>
+        </div>
+      </div>
+      <h3 id="missionTitle">Chase the daylight</h3>
+      <p id="missionText"></p>
+      <div id="missionDots" class="mission-dots" aria-hidden="true"></div>
+      <div class="mission-actions">
+        <button id="missionPrevBtn" class="ghost-btn small" type="button">Previous</button>
+        <button id="missionNextBtn" class="primary-btn small" type="button">Next stop</button>
+      </div>
+    </section>
+    <button id="missionRestoreBtn" class="mission-restore" type="button" hidden>Resume mission</button>
+
+    <div id="inviteBanner" class="invite-banner" hidden>
+      <div>
+        <strong id="inviteTitle">Someone invited you to add your pin</strong>
+        <p id="inviteText">Choose a city-level pin. No exact location, account, or live tracking is needed.</p>
+      </div>
+      <div class="banner-actions">
+        <button id="inviteAcceptBtn" class="primary-btn small" type="button">Add my pin</button>
+        <button id="inviteCloseBtn" class="ghost-btn small" type="button">Not now</button>
+      </div>
+    </div>
+
+    <main id="stage" aria-label="Interactive globe">
+      <div id="globeContainer" aria-label="3D Earth. Drag to rotate. Tap a pin or city."></div>
+      <div id="markerLabel" class="marker-label" hidden></div>
+      <div id="dragHint" class="drag-hint" aria-hidden="true">
+        <span class="hint-hand"></span>
+        <span>Swipe to spin</span>
+      </div>
+      <button id="homeChip" class="home-chip" type="button" hidden></button>
+      <div id="globeHidden" class="globe-hidden" hidden>
+        <strong>Globe hidden</strong>
+        <p>Show an open palm to bring it back.</p>
+      </div>
+
+      <section id="handPanel" class="hand-panel" hidden aria-label="Hand mode">
+        <div class="hand-panel-head">
+          <div>
+            <h2 id="handPanelTitle">Hand mode</h2>
+            <p id="handPanelText">Prop your phone up and show your hand to the camera.</p>
+          </div>
+          <button id="handCloseBtn" class="icon-btn small-icon" type="button" aria-label="Close hand mode">×</button>
+        </div>
+
+        <div class="camera-wrap">
+          <video id="handVideo" autoplay playsinline muted></video>
+          <canvas id="handCanvas" width="640" height="480"></canvas>
+          <div id="handGuide" class="hand-guide" aria-hidden="true"></div>
+          <div id="tutorialBadge" class="tutorial-badge" hidden>Follow the ghost hand</div>
+        </div>
+
+        <div class="tutorial-card" id="tutorialCard">
+          <div class="tutorial-top">
+            <span id="tutorialStepLabel">Step 1 of 4</span>
+            <button id="tutorialSkipBtn" class="text-btn" type="button">Skip tutorial</button>
+          </div>
+          <div class="ghost-stage" aria-hidden="true">
+            <svg id="ghostHand" viewBox="0 0 120 120" role="img" aria-label="Animated hand guide">
+              <g class="ghost-hand-g">
+                <line x1="60" y1="92" x2="60" y2="48" />
+                <line x1="49" y1="90" x2="43" y2="52" />
+                <line x1="71" y1="90" x2="77" y2="52" />
+                <line x1="38" y1="84" x2="30" y2="58" />
+                <line x1="82" y1="84" x2="91" y2="60" />
+                <path d="M35 82 Q60 104 86 82 L84 98 Q60 112 37 98 Z" />
+                <circle class="pinch-dot thumb-dot" cx="43" cy="52" r="5" />
+                <circle class="pinch-dot index-dot" cx="63" cy="44" r="5" />
+              </g>
+              <path id="ghostArrow" d="M28 74 C48 58, 74 58, 94 74" fill="none" marker-end="url(#arrowHead)" />
+              <defs>
+                <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="#7dd3fc"></path>
+                </marker>
+              </defs>
+            </svg>
+          </div>
+          <h3 id="tutorialTitle">Show your hand</h3>
+          <p id="tutorialText">Place one hand inside the guide.</p>
+          <div id="tutorialDots" class="tutorial-dots" aria-hidden="true"></div>
+          <p id="handStatus" class="hand-status" role="status">Camera is off until you enable Hand mode.</p>
+        </div>
+
+        <div id="handDebug" class="hand-debug" aria-label="Gesture diagnostics">
+          <span>Pose</span><strong id="debugPose">Waiting for camera</strong>
+          <span>Pinch gaps</span><strong id="debugPinch">—</strong>
+          <span>Pointer velocity</span><strong id="debugVelocity">0.00, 0.00</strong>
+          <span>Spin</span><strong id="debugSpin">0.00, 0.00 rad/s</strong>
+          <span>Summon</span><strong id="debugSummon">Not summoned</strong>
+        </div>
+
+        <div class="hand-panel-actions">
+          <button id="enableCameraBtn" class="primary-btn" type="button">Enable camera</button>
+          <button id="cheatSheetBtn" class="secondary-btn" type="button">Gestures</button>
+          <button id="stopCameraBtn" class="ghost-btn" type="button">Turn camera off</button>
+        </div>
+        <p class="privacy-note">Hand tracking runs in your browser. The default share uses a hand skeleton, not your face.</p>
+      </section>
+
+      <div id="recordingPill" class="recording-pill" hidden>
+        <span class="rec-dot" aria-hidden="true"></span>
+        <span id="recordingText">Recording…</span>
+        <button id="stopRecordingBtn" class="ghost-btn small" type="button">Stop</button>
+      </div>
+    </main>
+
+    <button id="selectionLauncher" class="selection-launcher" type="button" aria-expanded="false" aria-controls="selectionSheet">
+      <img id="launcherPhoto" class="launcher-photo" alt="" hidden />
+      <span class="launcher-copy">
+        <span id="launcherEyebrow">Example person</span>
+        <strong id="launcherTitle">Mom · New Delhi</strong>
+      </span>
+      <span class="launcher-chevron" aria-hidden="true">⌄</span>
+    </button>
+
+    <section id="selectionSheet" class="selection-sheet" aria-live="polite" hidden>
+      <button id="closeSelectionBtn" class="icon-btn small-icon sheet-close" type="button" aria-label="Close person panel">×</button>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="selection-main">
+        <div class="gallery-wrap" id="selectionGalleryWrap" hidden>
+          <div class="selection-gallery">
+            <img id="selectionPhoto" class="selection-photo" alt="" />
+            <button id="galleryPrevBtn" class="gallery-nav prev" type="button" aria-label="Previous photo">‹</button>
+            <button id="galleryNextBtn" class="gallery-nav next" type="button" aria-label="Next photo">›</button>
+            <div id="galleryDots" class="gallery-dots" aria-hidden="true"></div>
+          </div>
+          <p id="galleryCredit" class="gallery-credit"></p>
+        </div>
+        <div class="selection-copy">
+          <div class="eyebrow-row">
+            <span id="selectionEyebrow" class="eyebrow">Example</span>
+            <span id="selectionBadge" class="mini-badge" hidden>Linked</span>
+          </div>
+          <h2 id="selectionName">Mom</h2>
+          <p id="selectionPlace" class="selection-place">New Delhi, India</p>
+          <div class="time-grid">
+            <div>
+              <span>Their time</span>
+              <strong id="selectionTime">--:--</strong>
+              <small id="selectionDate">Today for both of you</small>
+            </div>
+            <div>
+              <span>Your time</span>
+              <strong id="selectionYourTime">--:--</strong>
+              <small id="selectionDiff">Same time as you</small>
+            </div>
+          </div>
+          <p id="selectionMeta" class="selection-meta">Daylight · --°C</p>
+          <div id="selectionCall" class="call-card" data-tone="good" aria-live="polite">
+            <div class="call-card-head">
+              <span class="call-dot" aria-hidden="true"></span>
+              <strong id="selectionCallTitle">Good time to call now</strong>
+            </div>
+            <p id="selectionCallDetail" class="call-detail">Both of you are awake</p>
+            <div class="call-facts">
+              <span id="selectionSun"></span>
+              <span id="selectionLight"></span>
+            </div>
+          </div>
+          <p id="pulseContext" class="pulse-context" hidden></p>
+        </div>
+      </div>
+      <div class="selection-actions">
+        <button id="flyBtn" class="primary-btn" type="button">Fly there</button>
+        <button id="shareBtn" class="secondary-btn" type="button">Share moment</button>
+        <button id="missionBtn" class="secondary-btn" type="button">Explore</button>
+        <button id="inviteBtn" class="secondary-btn" type="button">Invite link</button>
+        <button id="editPersonBtn" class="ghost-btn" type="button">Edit</button>
+        <button id="addPersonFromSelectionBtn" class="ghost-btn" type="button">Add person here</button>
+      </div>
+    </section>
+
+    <aside id="peopleDrawer" class="people-drawer" aria-label="Your people" hidden>
+      <div class="drawer-head">
+        <div>
+          <h2>Your people</h2>
+          <p id="peopleSummary">Around the world right now</p>
+        </div>
+        <button id="closePeopleBtn" class="icon-btn small-icon" type="button" aria-label="Close people list">×</button>
+      </div>
+      <label class="search-row">
+        <span aria-hidden="true">⌕</span>
+        <input id="peopleSearch" type="search" placeholder="Search a person or city" autocomplete="off" />
+      </label>
+      <div id="circleFilters" class="circle-filters" aria-label="Filter people"></div>
+      <div id="peopleList" class="people-list"></div>
+      <div class="drawer-footer">
+        <button id="addPersonBtn" class="primary-btn wide" type="button">+ Add a person</button>
+        <button id="openSharedBtn" class="secondary-btn wide shared-open-btn" type="button">Shared globes</button>
+        <button id="installAppBtn" class="secondary-btn wide" type="button" hidden>Install app</button>
+        <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener">Privacy &amp; data</a>
+        <label class="toggle-row">
+          <span>Presentation mode</span>
+          <input id="presentationToggle" type="checkbox" />
+        </label>
+        <p class="drawer-note">Presentation mode uses initials instead of full names.</p>
+      </div>
+    </aside>
+
+    <div id="personModal" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="personModalTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="personModalTitle">Add a person</h2>
+            <p id="personModalSubtitle">Choose a city-level pin. We never ask for an exact address.</p>
+          </div>
+          <button id="closePersonModalBtn" class="icon-btn small-icon" type="button" aria-label="Close">×</button>
+        </div>
+
+        <form id="personForm">
+          <label class="field-label" for="personName">Name or nickname</label>
+          <input id="personName" class="text-input" type="text" maxlength="32" placeholder="e.g. Mom, Priya, Bestie" autocomplete="off" />
+          <div id="nicknameChips" class="chip-row" aria-label="Nickname suggestions"></div>
+
+          <label class="field-label" for="citySearch">City</label>
+          <input id="citySearch" class="text-input" type="search" placeholder="Search a city…" autocomplete="off" />
+          <div id="cityResults" class="city-results" role="listbox" aria-label="City results"></div>
+          <p id="selectedCityText" class="selected-city">No city selected yet. Spin the globe or search.</p>
+          <button id="pickCityBtn" class="text-btn" type="button">Pick on globe instead</button>
+
+          <label class="field-label">Relationship circle</label>
+          <div id="relationshipChips" class="chip-row"></div>
+
+          <div id="travelFields" hidden>
+            <label class="toggle-row">
+              <span>Currently traveling</span>
+              <input id="travelToggle" type="checkbox" />
+            </label>
+            <label class="field-label" for="travelCitySearch">Traveling in</label>
+            <input id="travelCitySearch" class="text-input" type="search" placeholder="Search travel city…" autocomplete="off" />
+            <div id="travelCityResults" class="city-results" role="listbox" aria-label="Travel city results"></div>
+            <p id="selectedTravelCityText" class="selected-city">Home city stays underneath the travel pin.</p>
+          </div>
+
+          <div class="modal-actions">
+            <button id="personSaveBtn" class="primary-btn" type="submit">Add pin</button>
+            <button id="personCancelBtn" class="ghost-btn" type="button">Cancel</button>
+          </div>
+          <div id="personDangerActions" class="danger-actions" hidden>
+            <button id="archivePersonBtn" class="ghost-btn" type="button">Archive</button>
+            <button id="removePersonBtn" class="danger-btn" type="button">Remove</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="sharedModal" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sharedTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="sharedTitle">Shared globes</h2>
+            <p>Private globes where each person chooses a city-level pin. No GPS or live tracking — members can use city, region-only, or paused modes.</p>
+          </div>
+          <button id="closeSharedBtn" class="icon-btn small-icon" type="button" aria-label="Close shared globes">×</button>
+        </div>
+        <p id="sharedStatus" class="shared-status">Shared globes need the local backend: run <code>python web/server.py --port 8000</code>.</p>
+
+        <form id="createSharedForm">
+          <h3 class="shared-section-title">Create a shared globe</h3>
+          <label class="field-label" for="sharedGlobeName">Globe name</label>
+          <input id="sharedGlobeName" class="text-input" type="text" maxlength="60" placeholder="e.g. Our Family Globe" />
+          <label class="field-label" for="sharedOwnName">Your display name</label>
+          <input id="sharedOwnName" class="text-input" type="text" maxlength="40" placeholder="e.g. Aarav" />
+          <label class="field-label" for="sharedOwnCity">Your city</label>
+          <input id="sharedOwnCity" class="text-input" type="text" list="sharedCityList" placeholder="Start typing, then pick a city" autocomplete="off" />
+          <label class="field-label" for="sharedOwnMode">Visibility</label>
+          <select id="sharedOwnMode" class="text-input">
+            <option value="city">Show my city</option>
+            <option value="region">Region / country only</option>
+            <option value="paused">Start paused</option>
+          </select>
+          <div class="modal-actions"><button class="primary-btn" type="submit">Create shared globe</button></div>
+        </form>
+
+        <div class="shared-join-box">
+          <h3 class="shared-section-title">Join with an invite link</h3>
+          <label class="field-label" for="sharedInviteInput">Invite link or code</label>
+          <input id="sharedInviteInput" class="text-input" type="text" placeholder="Paste a shared-globe link" autocomplete="off" />
+          <div class="modal-actions">
+            <button id="sharedPreviewBtn" class="secondary-btn" type="button">Preview</button>
+          </div>
+          <p id="sharedPreviewText" class="shared-preview-text"></p>
+          <label class="field-label" for="sharedJoinName">Your display name</label>
+          <input id="sharedJoinName" class="text-input" type="text" maxlength="40" placeholder="e.g. Priya" />
+          <label class="field-label" for="sharedJoinCity">Your city</label>
+          <input id="sharedJoinCity" class="text-input" type="text" list="sharedCityList" placeholder="Start typing, then pick a city" autocomplete="off" />
+          <label class="field-label" for="sharedJoinMode">Visibility</label>
+          <select id="sharedJoinMode" class="text-input">
+            <option value="city">Show my city</option>
+            <option value="region">Region / country only</option>
+            <option value="paused">Start paused</option>
+          </select>
+          <div class="modal-actions"><button id="sharedJoinBtn" class="primary-btn" type="button">Join globe</button></div>
+        </div>
+
+        <div id="sharedOwnPanel" class="shared-join-box" hidden>
+          <h3 class="shared-section-title">My pin in <span id="sharedActiveName">this globe</span></h3>
+          <label class="field-label" for="sharedMyName">Display name</label>
+          <input id="sharedMyName" class="text-input" type="text" maxlength="40" />
+          <label class="field-label" for="sharedMyCity">City</label>
+          <input id="sharedMyCity" class="text-input" type="text" list="sharedCityList" autocomplete="off" />
+          <label class="field-label" for="sharedMyMode">Visibility</label>
+          <select id="sharedMyMode" class="text-input">
+            <option value="city">Show my city</option>
+            <option value="region">Region / country only</option>
+            <option value="paused">Paused</option>
+          </select>
+          <div class="modal-actions"><button id="sharedSavePinBtn" class="secondary-btn" type="button">Save my pin</button></div>
+        </div>
+
+        <h3 class="shared-section-title">My shared globes</h3>
+        <div id="sharedGlobeList" class="shared-list"></div>
+        <div class="shared-members-head">
+          <h3 class="shared-section-title" id="sharedMembersTitle" hidden>Members</h3>
+          <button id="sharedRemoveMemberBtn" class="ghost-btn small" type="button" hidden>Remove selected</button>
+        </div>
+        <div id="sharedActivity" class="shared-activity" aria-live="polite"></div>
+        <div id="sharedMembersList" class="shared-list"></div>
+        <datalist id="sharedCityList"></datalist>
+      </section>
+    </div>
+
+    <div id="cheatSheet" class="modal-backdrop" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cheatSheetTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="cheatSheetTitle">Hand gestures</h2>
+            <p>One-hand phone mode is designed for a propped phone. Desktop can use either one-hand style or the two-hand desktop style below.</p>
+          </div>
+          <button id="closeCheatSheetBtn" class="icon-btn small-icon" type="button" aria-label="Close gestures">×</button>
+        </div>
+        <div class="cheat-tabs" role="tablist" aria-label="Gesture style">
+          <button class="cheat-tab active" data-style="one" type="button">One hand</button>
+          <button class="cheat-tab" data-style="two" type="button">Two hands</button>
+          <button class="cheat-tab" data-style="touch" type="button">Touch</button>
+        </div>
+        <div id="cheatGrid" class="cheat-grid"></div>
+        <label class="toggle-row cheat-camera-row">
+          <span>Turn camera off when leaving Hand mode</span>
+          <input id="cameraAutoOffToggle" type="checkbox" checked />
+        </label>
+      </section>
+    </div>
+
+    <div id="shareModal" class="modal-backdrop" hidden>
+      <section class="modal-card share-card" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="shareTitle">Share this moment</h2>
+            <p id="shareSubtitle">A postcard or a 9:16 globe clip made from this moment.</p>
+          </div>
+          <button id="closeShareBtn" class="icon-btn small-icon" type="button" aria-label="Close share">×</button>
+        </div>
+        <div class="share-format-tabs" role="tablist" aria-label="Share format">
+          <button type="button" class="share-format-tab active" data-share-format="postcard">Postcard</button>
+          <button type="button" class="share-format-tab" data-share-format="video">9:16 Video</button>
+        </div>
+        <img id="sharePreview" class="share-preview" alt="Personal Planet postcard preview" />
+        <canvas id="shareCompositeCanvas" class="share-preview" width="720" height="1280" hidden></canvas>
+        <video id="shareVideo" class="share-preview" controls playsinline muted loop hidden></video>
+        <p id="shareVideoStatus" class="share-video-status" hidden>Video records the globe only, plus your hand skeleton in Hand mode. Your camera image is never recorded.</p>
+        <label class="field-label" for="shareCaption">Caption</label>
+        <input id="shareCaption" class="text-input" type="text" maxlength="80" />
+        <div class="share-options">
+          <label class="toggle-row"><span>Include city photo when available</span><input id="sharePhotoToggle" type="checkbox" checked /></label>
+          <label class="toggle-row"><span>Include open-in-globe link</span><input id="shareLinkToggle" type="checkbox" checked /></label>
+        </div>
+        <div class="modal-actions">
+          <button id="recordShareBtn" class="secondary-btn" type="button" hidden>Record 6s video</button>
+          <button id="downloadShareBtn" class="primary-btn" type="button">Download postcard</button>
+          <button id="nativeShareBtn" class="secondary-btn" type="button">Share…</button>
+        </div>
+        <p class="privacy-note">Video privacy: Hand mode records the glowing hand skeleton only. The raw camera feed and your face are never included in the export.</p>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

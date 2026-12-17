@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111f" />
+  <title>Privacy &amp; data — Personal Planet</title>
+  <meta name="description" content="What Personal Planet stores, what it never collects, and which third-party services it contacts." />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="stylesheet" href="./legal.css" />
+</head>
+<body>
+  <main>
+    <h1>Privacy &amp; data</h1>
+    <p class="lede">Personal Planet is built around city-level pins for your people. No GPS, no exact addresses, no background location, and no advertising trackers.</p>
+    <p class="updated">Last updated: 17 December 2026</p>
+
+    <h2>What stays on your device</h2>
+    <ul>
+      <li><strong>My People:</strong> names, nicknames, relationship circles, chosen city keys, travel flags, archive/hide state, and preferences (presentation mode, layers, learned gestures) are stored in your browser's <code>localStorage</code>.</li>
+      <li><strong>Shared-globe memberships:</strong> the globe IDs you joined, your member token, and (for globes you created) the owner token/recovery key are stored in <code>localStorage</code> on this device.</li>
+      <li><strong>Nothing is uploaded from My People.</strong> Your local list never leaves the browser unless you choose to share a postcard or video.</li>
+    </ul>
+
+    <h2>What the shared-globe server stores</h2>
+    <p>If you create or join a shared globe, the server stores:</p>
+    <ul>
+      <li>the globe name, its invite code and expiry, and the owner token <em>hash</em> (never the raw token);</li>
+      <li>each member's chosen display name, city key, visibility mode (<code>city</code>, <code>region</code>, or <code>paused</code>), timestamps, and a member token <em>hash</em>;</li>
+      <li>short-lived rate-limit counters keyed by IP address in memory.</li>
+    </ul>
+    <p>In <code>region</code> mode the shared globe shows only your country and a country-level centre, never your chosen city. In <code>paused</code> mode no coordinates are returned. Access logs record only the request method, route shape, and status code — never tokens, invite codes, query strings, or member IDs.</p>
+
+    <h2>What we never collect</h2>
+    <ul>
+      <li>Live GPS, background location, or exact street addresses.</li>
+      <li>Contacts, microphones, or the contents of your camera feed.</li>
+      <li>Advertising identifiers, third-party analytics, or cross-site tracking cookies.</li>
+    </ul>
+    <p>Hand mode processes camera frames locally in your browser. The raw camera image is never uploaded or included in a shared video; exports contain only the rendered globe (and, in Hand mode, a hand-skeleton overlay).</p>
+
+    <h2>Third-party requests</h2>
+    <p>The app contacts these services directly from your browser. Like any HTTP request, they receive your IP address and standard request headers; the weather requests also include the selected city's coordinates.</p>
+    <table>
+      <thead>
+        <tr><th>Service</th><th>Purpose</th><th>Data sent</th></tr>
+      </thead>
+      <tbody>
+        <tr><td data-label="Service">Open-Meteo</td><td data-label="Purpose">Current weather and air quality</td><td data-label="Data sent">City latitude/longitude, IP address</td></tr>
+        <tr><td data-label="Service">USGS</td><td data-label="Purpose">Earthquake feed (Earth Pulse)</td><td data-label="Data sent">IP address</td></tr>
+        <tr><td data-label="Service">NASA EONET</td><td data-label="Purpose">Wildfire feed (Earth Pulse)</td><td data-label="Data sent">IP address</td></tr>
+        <tr><td data-label="Service">jsDelivr</td><td data-label="Purpose">Three.js and MediaPipe libraries</td><td data-label="Data sent">IP address</td></tr>
+        <tr><td data-label="Service">Google Cloud Storage</td><td data-label="Purpose">Fallback hand-tracking model download</td><td data-label="Data sent">IP address</td></tr>
+      </tbody>
+    </table>
+    <p>City photos, the bundled Earth textures, and the primary hand-tracking model are served from this app's own origin. If a feature is not used (for example Hand mode, weather, or Earth Pulse), the corresponding service is not contacted.</p>
+
+    <h2>Retention and deletion</h2>
+    <ul>
+      <li><strong>Delete a shared globe:</strong> the owner can delete the globe and all member pins from the Shared globes panel. The delete is immediate and cascades to every member row.</li>
+      <li><strong>Leave a shared globe:</strong> a member can remove their own pin at any time. The owner can also remove a member.</li>
+      <li><strong>Export your shared data:</strong> use <em>Export my data</em> on a shared globe to download your own member record as JSON.</li>
+      <li><strong>Delete local data:</strong> clear this site's data in your browser settings to remove My People, preferences, and stored shared-globe tokens. Because there are no accounts, clearing tokens cannot be undone — copy your owner recovery key first if you own a globe.</li>
+    </ul>
+
+    <h2>Your choices and rights</h2>
+    <p>You choose whether a shared pin shows a city, only a region/country, or is paused. You can hide or archive people in My People, and remove them entirely. Depending on where you live, you may have rights to access, correct, export, or delete personal data; the controls above provide those actions directly, and you can contact the operator of this deployment for other requests.</p>
+
+    <h2>Children</h2>
+    <p>Personal Planet is not directed at children under 13 (or under 16 where local law requires a higher age). Shared globes show display names and city/region labels chosen by members; do not share an invite link publicly.</p>
+
+    <h2>Contact</h2>
+    <p>For privacy questions about this deployment, contact the operator whose address is published alongside this app.</p>
+
+    <a class="back" href="./">← Back to Personal Planet</a>
+  </main>
+</body>
+</html>
