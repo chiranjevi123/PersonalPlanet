@@ -1,6 +1,6 @@
 # Personal Planet — mobile-web version
 
-This is the new mobile-first version of 3D Globe discussed in the product roadmap. The existing Python/OpenCV application remains in the repository root; this folder contains the separate web prototype built around the corrected positioning:
+This is the mobile-first web version of the project. The original Python/OpenCV/MediaPipe desktop app has been retired and is preserved in git history (through commit `d4d37e4`); this folder contains the current product, built around the corrected positioning:
 
 > **Your people. Their time. One living planet.**
 
@@ -134,10 +134,10 @@ The shared-globe backend is a single stdlib Python process backed by SQLite, int
 - Touch-first 3D globe using web-optimized derivatives in `web/assets/` (4096px Earth, smoothed 2048px clouds)
 - Orthographic globe framing and custom shader day/night + cloud blending, modelled on the Python renderer's softer shading
 - Drag to spin, tap pins/cities, pinch or wheel to zoom
-- Solar day/night lighting using the same NOAA-style solar subpoint approach as `solar.py`
+- Solar day/night lighting using the same NOAA-style solar subpoint approach as the original desktop app
 - Slowly drifting cloud layer blended in the globe shader
 - Country borders parsed in-browser from the existing Natural Earth shapefile
-- Curated city markers and animated great-circle flight routes from `geography.py` data
+- Curated city markers and animated great-circle flight routes from the original desktop data
 - Layers menu for borders, city markers, routes, clouds, stars, and Earth Pulse (persisted locally)
 - Earth Pulse markers for USGS earthquakes, NASA EONET wildfires, and Open-Meteo/CAMS air quality, with source/time details and nearest-event context for the selected city
 - Guided web missions (Chase the daylight, Across the Atlantic, Pacific rim) with fly-to stops and route highlighting; the mission card can be minimized to a resume pill and dismissed with End/Close or Escape
@@ -164,8 +164,8 @@ The shared-globe backend is a single stdlib Python process backed by SQLite, int
   - Two-hand desktop tutorial path
   - Live skeleton overlay
   - Pinch-drag movement and push/pull or two-pinch zoom
-  - Index+middle-fingers-up swipe rotation, modelled on `controls.py` (pinch hysteresis, exact swipe-anchor acceptance window, swipe-velocity gain, sustained spin, pose grace, and coast/friction)
-  - Summon state matching `controls.py`: two-hand pinches first come together (<0.18 separation) and then pull apart (>0.25); one-hand phone mode uses pinch + pull toward camera. Move/zoom/spin controls stay locked until summon succeeds.
+  - Index+middle-fingers-up swipe rotation, modelled on the original desktop gesture engine (pinch hysteresis, exact swipe-anchor acceptance window, swipe-velocity gain, sustained spin, pose grace, and coast/friction)
+  - Summon state matching the original desktop gesture engine: two-hand pinches first come together (<0.18 separation) and then pull apart (>0.25); one-hand phone mode uses pinch + pull toward camera. Move/zoom/spin controls stay locked until summon succeeds.
   - Live gesture diagnostics in the Hand panel (pose, pinch gaps, pointer velocity, spin speed, summon state) for evidence-based tuning
   - Open-palm/fist visibility controls
   - Gesture cheat sheet with practice steps
@@ -193,7 +193,7 @@ These were placed in later roadmap phases rather than hidden inside V1:
 
 - No live GPS tracking
 - City- or region-level pins only
-- Hand tracking runs in the browser with MediaPipe Tasks `HandLandmarker` in VIDEO mode, using the same model family and confidence thresholds as `tracking.py` (local `models/hand_landmarker.task` with the official remote model as fallback)
+- Hand tracking runs in the browser with MediaPipe Tasks `HandLandmarker` in VIDEO mode, using the same model family and confidence thresholds as the original desktop app (bundled `models/hand_landmarker.task` with the official remote model as fallback)
 - Default hand sharing concept uses the skeleton overlay, not the face
 - Invite recipients choose their own displayed city
 - Camera can be turned off from Hand mode; by default it stops when leaving Hand mode
