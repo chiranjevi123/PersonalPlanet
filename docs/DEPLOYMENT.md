@@ -455,7 +455,7 @@ backslash at the end of each continued line.
    `npm ci && npm run build` is enough.
 
 4. **Bump the service worker version when the shell changes incompatibly.**
-   Edit `web/sw.js` and increase `VERSION` (currently `pp-v4` at the time of
+   Edit `web/sw.js` and increase `VERSION` (currently `pp-v5` at the time of
    writing) before building. Do this when HTML entry points, precached URLs,
    vendor bundles, or the offline shell layout change in a way old caches cannot
    handle. Rebuild after editing.
@@ -477,14 +477,16 @@ backslash at the end of each continued line.
 
 ### Cache behavior
 
-- `index.html`, `sw.js`, `manifest.webmanifest`, and `privacy.html` are served
-  with `Cache-Control: no-cache`, so browsers revalidate the shell.
+- `index.html`, `sw.js`, `manifest.webmanifest`, `privacy.html`, and
+  `terms.html` are served with `Cache-Control: no-cache`, so browsers
+  revalidate the shell.
 - API responses use `Cache-Control: no-store` and include `X-Request-Id`.
 - Other static files are served without an explicit `Cache-Control` header; the
   service worker manages them.
 - The service worker uses network-first navigation, stale-while-revalidate for
-  app assets, precaches the shell and vendored libraries, and never caches
-  `/api/` requests.
+  app assets and `/models/`, precaches the lightweight shell and Three.js,
+  caches MediaPipe bundle/WASM and the hand model on first Hand-mode use, and
+  never caches `/api/` requests.
 - Do not add proxy caching for `/api/` or `/healthz`. If you cache static
   assets at the proxy, purge them on deploy and never cache the shell across
   incompatible versions.

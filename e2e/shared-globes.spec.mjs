@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 import {
   closeSharedModal,
+  disableServiceWorker,
   inviteUrl,
   latestSharedEntry,
   openApp,
@@ -34,6 +35,7 @@ test("owner creates a globe, guest joins in region mode, and the owner sees the 
 
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
+  await disableServiceWorker(guest);
   try {
     await guest.goto(inviteUrl(baseURL, entry));
     await expect(guest.locator("#sharedModal")).toBeVisible();

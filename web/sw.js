@@ -1,7 +1,7 @@
 // @ts-nocheck - service worker globals are typed separately from the DOM app.
 // Personal Planet offline app-shell service worker.
 // Bump VERSION when shipping incompatible shell changes to reset old caches.
-const VERSION = "pp-v4";
+const VERSION = "pp-v5";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE]);
@@ -20,13 +20,11 @@ const SHELL_PATHS = [
   "./gesture-engine.js",
   "./hand.js",
   "./vendor/three.module.js",
-  "./vendor/mediapipe/vision_bundle.mjs",
-  "./vendor/mediapipe/wasm/vision_wasm_internal.js",
-  "./vendor/mediapipe/wasm/vision_wasm_internal.wasm",
-  "./vendor/mediapipe/wasm/vision_wasm_nosimd_internal.js",
-  "./vendor/mediapipe/wasm/vision_wasm_nosimd_internal.wasm",
+  // MediaPipe's bundle/WASM (~19 MB) and the hand model are cached on demand
+  // the first time Hand mode loads them, so the app shell stays light to install.
   "./manifest.webmanifest",
   "./privacy.html",
+  "./terms.html",
   "./legal.css",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -115,8 +113,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin app assets and bundled media: stale-while-revalidate.
-  const isAppAsset = sameOrigin && (url.pathname.startsWith(SCOPE_PATH) || url.pathname.startsWith("/assets/"));
+  // Same-origin app assets, bundled media, and the local hand model: stale-while-revalidate.
+  const isAppAsset = sameOrigin && (
+    url.pathname.startsWith(SCOPE_PATH)
+    || url.pathname.startsWith("/assets/")
+    || url.pathname.startsWith("/models/")
+  );
   if (!isAppAsset) return;
 
   const networkUpdate = fetch(request)

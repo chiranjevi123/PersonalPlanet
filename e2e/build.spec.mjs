@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { test, expect } from "@playwright/test";
 
 import { stubExternalApis } from "./fixtures.mjs";
+import { disableServiceWorker } from "./helpers.mjs";
 
 const PORT = Number(process.env.PP_BUILD_PORT || 8137);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -47,6 +48,7 @@ test.describe("minified build", () => {
       if (/cdn\.jsdelivr|storage\.googleapis/i.test(url)) external.push(url);
     });
 
+    await disableServiceWorker(page);
     await stubExternalApis(page);
     await page.goto(`${BASE}/web/`);
     await page.waitForFunction(

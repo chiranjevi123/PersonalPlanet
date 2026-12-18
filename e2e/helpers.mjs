@@ -5,7 +5,21 @@ import { stubExternalApis } from "./fixtures.mjs";
 export const SHARED_REGISTRY_KEY = "personal-planet-shared-globes-v1";
 export const PEOPLE_STORAGE_KEY = "personal-planet-people-v2";
 
-export async function openApp(page) {
+export async function disableServiceWorker(page) {
+  await page.addInitScript(() => {
+    try {
+      Object.defineProperty(ServiceWorkerContainer.prototype, "register", {
+        configurable: true,
+        value: () => Promise.reject(new DOMException("Service worker disabled in tests", "NotSupportedError")),
+      });
+    } catch {
+      // Service workers are unavailable in this browser context.
+    }
+  });
+}
+
+export async function openApp(page, { serviceWorker = false } = {}) {
+  if (!serviceWorker) await disableServiceWorker(page);
   await stubExternalApis(page);
   await page.goto("/web/");
   await page.waitForFunction(

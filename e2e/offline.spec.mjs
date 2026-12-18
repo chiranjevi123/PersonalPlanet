@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 import { USGS_FIXTURE, WEATHER_FIXTURE, stubExternalApis } from "./fixtures.mjs";
-import { openApp } from "./helpers.mjs";
+import { disableServiceWorker, openApp } from "./helpers.mjs";
 
 test("offline banner appears and clears with connection state", async ({ page, context }) => {
   await openApp(page);
@@ -19,6 +19,7 @@ test("offline banner appears and clears with connection state", async ({ page, c
 });
 
 test("weather failure shows an offline state and retries when back online", async ({ page }) => {
+  await disableServiceWorker(page);
   await stubExternalApis(page);
   let weatherFails = true;
   await page.route("https://api.open-meteo.com/**", (route) => {

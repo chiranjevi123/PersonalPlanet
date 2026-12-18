@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { openApp } from "./helpers.mjs";
 
 test("manifest is valid and the app shell works offline after one visit", async ({ page, context }) => {
-  await openApp(page);
+  await openApp(page, { serviceWorker: true });
 
   const manifest = await page.evaluate(async () => {
     const response = await fetch("./manifest.webmanifest");

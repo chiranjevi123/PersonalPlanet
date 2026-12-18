@@ -82,7 +82,7 @@ Service workers, the install prompt, the camera (Hand mode), and the native shar
 
 - **Chromium (Android/desktop):** open the app over HTTPS or localhost. When the install criteria are met, an **Install app** button appears in the people drawer; the browser menu's *Install app / Add to Home screen* also works.
 - **iOS Safari:** Share → **Add to Home Screen**. iOS does not fire `beforeinstallprompt`, so the in-app button stays hidden.
-- **Offline behaviour:** the app shell, your local My People data, Three.js, and the whole MediaPipe hand-tracking bundle/model load offline after one online visit (all vendored under `web/vendor/` and precached). Only live weather, Earth Pulse, and shared-globe sync need a connection. Shared-globe `/api/` requests are never cached by the service worker.
+- **Offline behaviour:** the app shell and Three.js are precached on the first online visit. MediaPipe's hand-tracking bundle/WASM and the hand model are cached on demand in the service worker the first time Hand mode uses them, so after one online Hand-mode session they also work offline without downloading ~19 MB for users who never use Hand mode. Only live weather, Earth Pulse, and shared-globe sync need a connection. Shared-globe `/api/` requests are never cached by the service worker.
 - **Updating:** `sw.js` bumps its cache version (`VERSION`). Change that value when shipping a clean shell reset; otherwise static assets refresh stale-while-revalidate and navigations are network-first. `index.html`, `manifest.webmanifest`, and `sw.js` are served with `Cache-Control: no-cache` by `server.py`.
 
 Quick HTTPS test on a phone using a tunnel:
@@ -231,7 +231,7 @@ These were placed in later roadmap phases rather than hidden inside V1:
 - `shared-globes.js` — shared-globe invite/API/registry client helpers
 - `shared-globes.test.mjs` — Node tests for invite parsing and registry helpers
 - `manifest.webmanifest` — PWA metadata (standalone display, theme colours, icons)
-- `sw.js` - offline service worker (network-first shell, stale-while-revalidate assets, precaches vendored libraries, never caches `/api/`)
+- `sw.js` - offline service worker (network-first shell, stale-while-revalidate assets and `/models/`, precaches the shell + Three.js, caches MediaPipe bundle/WASM/model on first Hand-mode use, never caches `/api/`)
 - `vendor/` - bundled Three.js and MediaPipe Tasks/WASM files (no runtime CDN)
 - `icons/` — generated app icons (192, 512, maskable 512, Apple touch 180, favicon 32)
 - `../playwright.config.mjs` — Playwright E2E configuration (auto-starts `server.py`)

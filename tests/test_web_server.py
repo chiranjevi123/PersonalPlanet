@@ -280,6 +280,8 @@ class PwaAssetTests(unittest.TestCase):
                 continue
             self.assertTrue((WEB_ROOT / path[2:]).is_file(), f"missing precache file: {path}")
         self.assertIn('url.pathname.startsWith("/api/")', sw)
+        self.assertIn('url.pathname.startsWith("/models/")', sw)
+        self.assertNotIn("vision_wasm_internal.wasm", match.group(1))
         app_js = (WEB_ROOT / "app.js").read_text(encoding="utf-8")
         self.assertIn("navigator.serviceWorker", app_js)
         self.assertIn('"./sw.js"', app_js)

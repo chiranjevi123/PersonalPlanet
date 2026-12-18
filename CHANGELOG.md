@@ -38,6 +38,14 @@ Phase 1: self-contained, reproducible production build.
 - Offline UX: persistent connection banner, retry of weather, Earth Pulse, and
   shared-globe refresh when connectivity returns, and a friendly shared-globe
   service-unreachable message.
+
+### Changed
+
+- Service worker (`pp-v5`) precaches only the lightweight app shell and
+  Three.js; the ~19 MB MediaPipe bundle/WASM and hand model are cached on first
+  Hand-mode use (and `/models/` is covered by runtime caching). Non-PWA E2E
+  specs disable service-worker registration to keep Windows CI fast and
+  deterministic.
 - Expanded city catalogue (see `web/cities.js`).
 - Legal and operations documentation: `LICENSE` (MIT), `SECURITY.md`,
   `TERMS.md`, `CHANGELOG.md`, and `docs/DEPLOYMENT.md`.
