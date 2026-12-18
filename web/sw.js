@@ -1,10 +1,9 @@
 // Personal Planet offline app-shell service worker.
 // Bump VERSION when shipping incompatible shell changes to reset old caches.
-const VERSION = "pp-v3";
+const VERSION = "pp-v4";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
-const CDN_CACHE = `${VERSION}-cdn`;
-const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE, CDN_CACHE]);
+const ACTIVE_CACHES = new Set([SHELL_CACHE, ASSET_CACHE]);
 
 const SHELL_PATHS = [
   "./",
@@ -19,6 +18,12 @@ const SHELL_PATHS = [
   "./shared-globes.js",
   "./gesture-engine.js",
   "./hand.js",
+  "./vendor/three.module.js",
+  "./vendor/mediapipe/vision_bundle.mjs",
+  "./vendor/mediapipe/wasm/vision_wasm_internal.js",
+  "./vendor/mediapipe/wasm/vision_wasm_internal.wasm",
+  "./vendor/mediapipe/wasm/vision_wasm_nosimd_internal.js",
+  "./vendor/mediapipe/wasm/vision_wasm_nosimd_internal.wasm",
   "./manifest.webmanifest",
   "./privacy.html",
   "./legal.css",
@@ -33,7 +38,6 @@ const scopeUrl = new URL("./", self.location.href);
 const shellUrls = SHELL_PATHS.map((path) => new URL(path, scopeUrl).href);
 const INDEX_URL = new URL("./index.html", scopeUrl).href;
 const SCOPE_PATH = scopeUrl.pathname;
-const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
 async function trimCache(cacheName, maxEntries) {
   const cache = await caches.open(cacheName);
@@ -56,13 +60,6 @@ self.addEventListener("install", (event) => {
           }
         }),
       );
-      // Precache Three.js too so the very first offline launch can render the globe.
-      try {
-        const cdn = await caches.open(CDN_CACHE);
-        await cdn.add(new Request(THREE_URL, { mode: "cors" }));
-      } catch {
-        // CDN unreachable during install; runtime caching will fill it later.
-      }
     })(),
   );
 });
@@ -112,23 +109,6 @@ self.addEventListener("fetch", (event) => {
           const cached = (await cache.match(INDEX_URL)) || (await cache.match(scopeUrl.href));
           return cached || Response.error();
         }
-      })(),
-    );
-    return;
-  }
-
-  // Three.js is loaded from a CDN; cache it at runtime so the globe works offline.
-  if (url.origin === "https://cdn.jsdelivr.net" && url.pathname.startsWith("/npm/three@")) {
-    event.respondWith(
-      (async () => {
-        const cache = await caches.open(CDN_CACHE);
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        const response = await fetch(request);
-        if (response && (response.ok || response.type === "opaque")) {
-          await cache.put(request, response.clone());
-        }
-        return response;
       })(),
     );
     return;

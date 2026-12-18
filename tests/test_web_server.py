@@ -432,6 +432,28 @@ class ServerHardeningTests(unittest.TestCase):
             self.assertTrue(response.headers["X-Request-Id"])
             self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
 
+    def test_vendored_libraries_are_local_and_served(self):
+        port = self.start()
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/web/", timeout=10) as response:
+            csp = response.headers["Content-Security-Policy"]
+        self.assertNotIn("jsdelivr", csp)
+        self.assertNotIn("storage.googleapis", csp)
+        for path in [
+            "/web/vendor/three.module.js",
+            "/web/vendor/mediapipe/vision_bundle.mjs",
+            "/web/vendor/mediapipe/wasm/vision_wasm_internal.wasm",
+            "/web/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.wasm",
+        ]:
+            status, body = self.raw_get(port, path)
+            self.assertEqual(status, 200, path)
+            self.assertTrue(body, path)
+        app_source = (WEB_ROOT / "app.js").read_text(encoding="utf-8")
+        hand_source = (WEB_ROOT / "hand.js").read_text(encoding="utf-8")
+        self.assertIn("./vendor/three.module.js", app_source)
+        self.assertIn("./vendor/mediapipe/vision_bundle.mjs", hand_source)
+        self.assertNotIn("jsdelivr", app_source + hand_source)
+        self.assertNotIn("storage.googleapis", app_source + hand_source)
+
     def test_create_and_read_rate_limits(self):
         port = self.start(
             limiter=RateLimiter(limit=100),

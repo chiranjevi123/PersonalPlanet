@@ -49,11 +49,9 @@
         <tr><td data-label="Service">Open-Meteo</td><td data-label="Purpose">Current weather and air quality</td><td data-label="Data sent">City latitude/longitude, IP address</td></tr>
         <tr><td data-label="Service">USGS</td><td data-label="Purpose">Earthquake feed (Earth Pulse)</td><td data-label="Data sent">IP address</td></tr>
         <tr><td data-label="Service">NASA EONET</td><td data-label="Purpose">Wildfire feed (Earth Pulse)</td><td data-label="Data sent">IP address</td></tr>
-        <tr><td data-label="Service">jsDelivr</td><td data-label="Purpose">Three.js and MediaPipe libraries</td><td data-label="Data sent">IP address</td></tr>
-        <tr><td data-label="Service">Google Cloud Storage</td><td data-label="Purpose">Fallback hand-tracking model download</td><td data-label="Data sent">IP address</td></tr>
       </tbody>
     </table>
-    <p>City photos, the bundled Earth textures, and the primary hand-tracking model are served from this app's own origin. If a feature is not used (for example Hand mode, weather, or Earth Pulse), the corresponding service is not contacted.</p>
+    <p>Everything else is served from this app's own origin: Three.js, the MediaPipe hand-tracking bundle and WASM files, the hand model, Earth textures, and city photos. There is no code CDN, analytics, advertising, or remote model download. If a feature is not used (for example Hand mode, weather, or Earth Pulse), the corresponding service is not contacted.</p>
 
     <h2>Retention and deletion</h2>
     <ul>

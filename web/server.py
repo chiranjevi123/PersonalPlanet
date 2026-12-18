@@ -531,14 +531,13 @@ class GlobeStore:
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
-    "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; "
+    "script-src 'self' 'wasm-unsafe-eval'; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob:; "
     "media-src 'self' blob:; "
     "font-src 'self'; "
     "connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com "
-    "https://earthquake.usgs.gov https://eonet.gsfc.nasa.gov https://cdn.jsdelivr.net "
-    "https://storage.googleapis.com blob:; "
+    "https://earthquake.usgs.gov https://eonet.gsfc.nasa.gov blob:; "
     "worker-src 'self' blob:; "
     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 )

@@ -16,10 +16,10 @@ import {
   twoFingersUp as detectTwoFingersUp,
 } from "./gesture-engine.js";
 
-const TASKS_VISION_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/vision_bundle.mjs";
-const TASKS_WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20/wasm";
-const LOCAL_MODEL_URL = "../models/hand_landmarker.task";
-const REMOTE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+// All hand-tracking assets are bundled with the app: no runtime CDN or remote model.
+const TASKS_VISION_URL = new URL("./vendor/mediapipe/vision_bundle.mjs", import.meta.url).href;
+const TASKS_WASM_URL = new URL("./vendor/mediapipe/wasm", import.meta.url).href;
+const LOCAL_MODEL_URL = new URL("../models/hand_landmarker.task", import.meta.url).href;
 
 const CONNECTIONS = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -126,20 +126,18 @@ export class HandController {
     const tasks = await import(TASKS_VISION_URL);
     const vision = await tasks.FilesetResolver.forVisionTasks(TASKS_WASM_URL);
     let lastError = null;
-    for (const modelAssetPath of [LOCAL_MODEL_URL, REMOTE_MODEL_URL]) {
-      for (const delegate of ["GPU", "CPU"]) {
-        try {
-          return await tasks.HandLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath, delegate },
-            runningMode: "VIDEO",
-            numHands,
-            minHandDetectionConfidence: 0.5,
-            minHandPresenceConfidence: 0.5,
-            minTrackingConfidence: 0.5,
-          });
-        } catch (error) {
-          lastError = error;
-        }
+    for (const delegate of ["GPU", "CPU"]) {
+      try {
+        return await tasks.HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: LOCAL_MODEL_URL, delegate },
+          runningMode: "VIDEO",
+          numHands,
+          minHandDetectionConfidence: 0.5,
+          minHandPresenceConfidence: 0.5,
+          minTrackingConfidence: 0.5,
+        });
+      } catch (error) {
+        lastError = error;
       }
     }
     throw lastError || new Error("Could not initialise hand tracking.");

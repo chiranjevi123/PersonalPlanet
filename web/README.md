@@ -66,7 +66,7 @@ Service workers, the install prompt, the camera (Hand mode), and the native shar
 
 - **Chromium (Android/desktop):** open the app over HTTPS or localhost. When the install criteria are met, an **Install app** button appears in the people drawer; the browser menu's *Install app / Add to Home screen* also works.
 - **iOS Safari:** Share → **Add to Home Screen**. iOS does not fire `beforeinstallprompt`, so the in-app button stays hidden.
-- **Offline behaviour:** the app shell, your local My People data, and Three.js load offline after one online visit. Live weather, Earth Pulse, shared-globe sync, and the MediaPipe hand-tracking bundle/model need a connection. Shared-globe `/api/` requests are never cached by the service worker.
+- **Offline behaviour:** the app shell, your local My People data, Three.js, and the whole MediaPipe hand-tracking bundle/model load offline after one online visit (all vendored under `web/vendor/` and precached). Only live weather, Earth Pulse, and shared-globe sync need a connection. Shared-globe `/api/` requests are never cached by the service worker.
 - **Updating:** `sw.js` bumps its cache version (`VERSION`). Change that value when shipping a clean shell reset; otherwise static assets refresh stale-while-revalidate and navigations are network-first. `index.html`, `manifest.webmanifest`, and `sw.js` are served with `Cache-Control: no-cache` by `server.py`.
 
 Quick HTTPS test on a phone using a tunnel:
@@ -123,7 +123,7 @@ The shared-globe backend is a single stdlib Python process backed by SQLite, int
 
 - **Static lockdown:** the server only serves allowlisted asset extensions (`html/css/js/mjs/json/webmanifest/images/fonts/task/wasm/shp`) from `/web/`, `/assets/`, and `/models/`. Dotfiles, `..` traversal, `web/data/`, source files, and the SQLite database return 404.
 - **Headers:** HTML and API responses include a Content-Security-Policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy`, COOP/CORP; API responses also send `Cache-Control: no-store` and `X-Request-Id`.
-- **CSP allowlist:** `script-src` currently allows `https://cdn.jsdelivr.net` (Three.js and MediaPipe) and `'wasm-unsafe-eval'`; `connect-src` allows Open-Meteo, USGS, NASA EONET, jsDelivr, and Google Cloud Storage until these are vendored/proxied in a later phase. `style-src` allows inline styles for library compatibility.
+- **CSP allowlist:** `script-src` is `'self' 'wasm-unsafe-eval'` (no CDN); `connect-src` allows only `'self'`, Open-Meteo, USGS, and NASA EONET. All Three.js/MediaPipe assets are vendored under `web/vendor/`. `style-src` allows inline styles for library compatibility.
 - **Region privacy:** region-only pins use country-level centres from `web/country-centroids.json`, never the member's chosen city or the city catalogue. Unknown countries get the region label with no coordinates.
 - **Moderation:** owners can remove any member pin from the members list; members can leave or rotate their device token; the owner recovery key can be copied from the shared-globe list (it is device-local, so store it safely).
 - **Privacy page:** `web/privacy.html` (linked from the people drawer) documents local/server storage and every third-party request.
@@ -193,7 +193,7 @@ These were placed in later roadmap phases rather than hidden inside V1:
 
 - No live GPS tracking
 - City- or region-level pins only
-- Hand tracking runs in the browser with MediaPipe Tasks `HandLandmarker` in VIDEO mode, using the same model family and confidence thresholds as the original desktop app (bundled `models/hand_landmarker.task` with the official remote model as fallback)
+- Hand tracking runs in the browser with MediaPipe Tasks `HandLandmarker` in VIDEO mode, using the same model family and confidence thresholds as the original desktop app (fully bundled: `models/hand_landmarker.task` and `web/vendor/mediapipe/`)
 - Default hand sharing concept uses the skeleton overlay, not the face
 - Invite recipients choose their own displayed city
 - Camera can be turned off from Hand mode; by default it stops when leaving Hand mode
@@ -213,7 +213,8 @@ These were placed in later roadmap phases rather than hidden inside V1:
 - `shared-globes.js` — shared-globe invite/API/registry client helpers
 - `shared-globes.test.mjs` — Node tests for invite parsing and registry helpers
 - `manifest.webmanifest` — PWA metadata (standalone display, theme colours, icons)
-- `sw.js` — offline service worker (network-first shell, stale-while-revalidate assets, runtime Three.js CDN cache, never caches `/api/`)
+- `sw.js` - offline service worker (network-first shell, stale-while-revalidate assets, precaches vendored libraries, never caches `/api/`)
+- `vendor/` - bundled Three.js and MediaPipe Tasks/WASM files (no runtime CDN)
 - `icons/` — generated app icons (192, 512, maskable 512, Apple touch 180, favicon 32)
 - `../playwright.config.mjs` — Playwright E2E configuration (auto-starts `server.py`)
 - `../e2e/` — browser tests for missions, people, shared globes, PWA/offline, and mobile layout
