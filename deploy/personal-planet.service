@@ -1,0 +1,44 @@
+[Unit]
+Description=Personal Planet web server
+Documentation=https://github.com/chiranjevi123/PersonalPlanet
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=personalplanet
+Group=personalplanet
+WorkingDirectory=/opt/personal-planet
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+ExecStart=/usr/bin/python3.12 /opt/personal-planet/web/server.py \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --db /var/lib/personal-planet/globes.sqlite3 \
+    --web-root /opt/personal-planet/build/web \
+    --root /opt/personal-planet/build
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+ReadWritePaths=/var/lib/personal-planet
+
+[Install]
+WantedBy=multi-user.target

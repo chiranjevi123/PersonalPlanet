@@ -4,11 +4,18 @@ This guide covers a single-host production deployment of the Personal Planet web
 app and its standard-library Python backend. It assumes you control the host,
 the domain, and the TLS certificate.
 
-The repository does not ship a Dockerfile, Compose file, systemd unit, or
-process-manager configuration. The unit below is a template you adapt and
-install yourself. There is no multi-instance synchronization, no shared rate
-limiter, and no support for load-balancing several server processes against one
-SQLite database.
+The repository ships starting-point deployment assets:
+
+- `Dockerfile`, `.dockerignore`, and `compose.yaml` for a non-root,
+  read-only container serving the minified `build/` tree.
+- `deploy/personal-planet.service` for a hardened systemd service on a host
+  checkout.
+- `deploy/Caddyfile` for automatic HTTPS in front of the loopback app port.
+
+These are single-host templates: there is no multi-instance synchronization,
+no shared rate limiter, and no support for load-balancing several server
+processes against one SQLite database. Adapt paths, the service user, and the
+example domain before production use.
 
 ## 1. Requirements
 
@@ -129,6 +136,52 @@ Key database rules:
 `--web-root` and `--root` default to paths derived from `server.py`'s location,
 not the current working directory. Set them explicitly in production.
 
+### Container option (Docker Compose)
+
+`Dockerfile` builds the minified tree in a Node stage and copies only `build/`
+plus `web/server.py` into a `python:3.12-slim-bookworm` runtime. The image runs
+as the non-root `personalplanet` user (UID 10001), writes state only to the
+`/var/lib/personal-planet` volume, and defines a `HEALTHCHECK` against
+`/healthz`. `compose.yaml` uses a read-only root filesystem, drops all Linux
+capabilities, publishes only `127.0.0.1:8000:8000` (host loopback), and
+persists the database in the `personal-planet-data` named volume.
+
+From the repository root:
+
+```bash
+docker compose build
+docker compose up -d
+docker compose ps
+curl -fsS http://127.0.0.1:8000/healthz
+docker compose logs -f app
+```
+
+Inside the container the server binds `0.0.0.0:8000` so Docker can publish the
+port; `compose.yaml` maps it only to host loopback (`127.0.0.1:8000`). Do not
+publish the app port publicly, and keep the TLS-terminating reverse proxy on
+the host (or on a private network with firewall controls).
+
+On first start Docker populates the named volume with the image's
+`/var/lib/personal-planet` ownership (UID 10001). If you replace the named
+volume with a host bind mount, `chown 10001:10001` the directory first. Back up
+the database before rebuilding or upgrading, then:
+
+```bash
+docker compose build --pull
+docker compose up -d
+```
+
+To take an online backup from the running container:
+
+```bash
+docker compose exec app python -c "import sqlite3; s=sqlite3.connect('/var/lib/personal-planet/globes.sqlite3'); d=sqlite3.connect('/tmp/globes-backup.sqlite3'); s.backup(d); d.close(); s.close()"
+docker compose cp app:/tmp/globes-backup.sqlite3 ./globes-backup.sqlite3
+```
+
+To restore, stop the service first, replace the database in the volume, remove
+stale `-wal` and `-shm` files, keep ownership on UID/GID `10001`, and start the
+service again. The same rules as section 8 apply.
+
 ## 4. Flag reference
 
 | Flag | Default | Behavior |
@@ -163,23 +216,12 @@ Terminate TLS at the proxy, redirect HTTP to HTTPS, and keep the app port
 firewalled from the public internet. The app server itself does not implement
 TLS, HSTS, or proxy-header trust.
 
-Caddy example (automatic certificates):
-
-```caddyfile
-planet.example.com {
-    encode zstd gzip
-
-    header {
-        Strict-Transport-Security "max-age=31536000; includeSubDomains"
-        -Server
-    }
-
-    reverse_proxy 127.0.0.1:8000
-}
-```
-
-Only enable HSTS, and especially `includeSubDomains`, after HTTPS works for the
-domain and every affected subdomain.
+The repository ships [`deploy/Caddyfile`](../deploy/Caddyfile) as a starting
+point. Replace `planet.example.com` with your domain, install it as
+`/etc/caddy/Caddyfile` (or import it), and reload Caddy. Caddy obtains and
+renews certificates automatically and redirects HTTP to HTTPS. Only enable
+HSTS, and especially `includeSubDomains`, after HTTPS works for the domain and
+every affected subdomain.
 
 nginx example:
 
@@ -379,60 +421,31 @@ rm -f /tmp/pp-restore-test.sqlite3 /tmp/pp-restore-test.sqlite3-wal /tmp/pp-rest
 Schedule a restore test, for example monthly, and record the result. A backup
 that has never been restored is only a hope.
 
-## 9. systemd unit template
+## 9. systemd unit
 
-This file is not in the repository. Save it as
-`/etc/systemd/system/personal-planet.service`, adjust the paths, user, and
-Python binary, then:
+The repository ships [`deploy/personal-planet.service`](../deploy/personal-planet.service).
+Copy it into place, adjust the placeholders, then enable and start it:
 
 ```bash
+sudo cp deploy/personal-planet.service /etc/systemd/system/personal-planet.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now personal-planet
 sudo systemctl status personal-planet
 sudo journalctl -u personal-planet -f
 ```
 
-```ini
-[Unit]
-Description=Personal Planet web server
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=personalplanet
-Group=personalplanet
-WorkingDirectory=/opt/personal-planet
-Environment=PYTHONUNBUFFERED=1
-UMask=0077
-ExecStart=/usr/bin/python3.12 /opt/personal-planet/web/server.py \
-    --host 127.0.0.1 \
-    --port 8000 \
-    --db /var/lib/personal-planet/globes.sqlite3 \
-    --web-root /opt/personal-planet/build/web \
-    --root /opt/personal-planet/build
-Restart=on-failure
-RestartSec=3
-TimeoutStopSec=15
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths=/var/lib/personal-planet
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Placeholders to replace: the service user/group, `/opt/personal-planet`, the
-Python path, the database path, and the port. `ProtectSystem=strict` makes the
-checkout read-only; `ReadWritePaths` grants write access only to the state
-directory. The service needs no environment secrets today. If you add provider
-API keys in a fork, load them from a protected environment file or secret store
-and never commit them.
+Placeholders to replace: the service user/group (`personalplanet`),
+`/opt/personal-planet`, the Python path (`/usr/bin/python3.12`), the database
+path, and the port. `ProtectSystem=strict` makes the checkout read-only;
+`ReadWritePaths=/var/lib/personal-planet` grants write access only to the state
+directory. The unit also enables `NoNewPrivileges`, `PrivateTmp`,
+`PrivateDevices`, empty capability sets, and restricted address families and
+namespaces. The service needs no environment secrets today. If you add
+provider API keys in a fork, load them from a protected environment file or
+secret store and never commit them.
 
 `ExecStart` line continuations are valid in systemd unit files. Keep the
-backslash at the end of each continued line.
+backslash at the end of each continued line when editing.
 
 ## 10. Upgrades
 
@@ -528,6 +541,9 @@ newer one unless you intend to discard the newer globes.
       offline behavior depend on keeping everything same-origin.
 - [ ] Camera access remains browser-local; no server endpoint accepts or stores
       camera frames.
+- [ ] If using containers, the app port is published only to `127.0.0.1`, the
+      database lives on a persistent volume, and the container runs read-only
+      as UID 10001 with all capabilities dropped.
 
 ## 12. Troubleshooting
 

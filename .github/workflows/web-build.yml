@@ -82,3 +82,40 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build container image
+        run: docker build -t personal-planet:ci .
+
+      - name: Smoke-test container health and app shell
+        run: |
+          docker run -d --name pp-smoke --health-interval=2s --health-timeout=3s --health-retries=15 --health-start-period=2s -p 127.0.0.1:8000:8000 personal-planet:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/healthz > /tmp/healthz.json; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/healthz | grep -Eq '"status": *"ok"'
+          curl -fsS http://127.0.0.1:8000/web/ | grep -q "Personal Planet"
+          for attempt in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' pp-smoke)
+            if [ "$status" = "healthy" ]; then
+              break
+            fi
+            sleep 1
+          done
+          docker inspect --format '{{.State.Health.Status}}' pp-smoke | grep -qx healthy
+          docker logs pp-smoke
+
+      - name: Clean up smoke container
+        if: always()
+        run: docker rm -f pp-smoke || true

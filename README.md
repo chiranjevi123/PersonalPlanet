@@ -61,17 +61,39 @@ built output. CI runs everything on Windows, Ubuntu, and macOS. See
 ```
 web/            web app, service worker, icons, shared-globe server, docs
 e2e/            Playwright end-to-end specs
-tests/          Python server/security tests
+tests/          Python server/security and deployment-artifact tests
 assets/         city gallery photos + Natural Earth country boundaries
 models/         bundled MediaPipe hand-landmarker model
+deploy/         hardened systemd unit and Caddy reverse-proxy config
 var/            local SQLite database (git-ignored)
 ```
 
 ## Deployment
 
-Serve `web/` and the API from `web/server.py` (or put a reverse proxy in front of it). Keep the SQLite file on persistent storage outside any static root, back it up regularly, and enforce per-client rate limits at the proxy if you run multiple instances. The service worker never caches `/api/` traffic. A reverse proxy must forward the client address used for rate limiting, or limits should be enforced at the proxy.
+For a container deployment, build and start the loopback-only Compose stack:
 
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the production runbook: build and serve the minified output, HTTPS reverse-proxy examples, systemd, `/healthz` monitoring, SQLite backup and restore, upgrades, and the security checklist.
+```bash
+docker compose up -d --build
+curl -fsS http://127.0.0.1:8000/healthz
+```
+
+`Dockerfile` builds the minified tree, runs as a non-root user with a
+`/healthz` healthcheck, and `compose.yaml` persists SQLite in a named volume
+while publishing the app only on `127.0.0.1:8000`. Put `deploy/Caddyfile`
+(adjusted for your domain) or your own HTTPS reverse proxy in front of it.
+
+Without Docker, serve `web/` and the API from `web/server.py` behind an HTTPS
+reverse proxy, ideally with the hardened `deploy/personal-planet.service`
+systemd unit. Keep the SQLite file on persistent storage outside any static
+root, back it up regularly, and enforce per-client rate limits at the proxy
+when exposing the app publicly. The service worker never caches `/api/`
+traffic. A reverse proxy must forward the client address used for rate
+limiting, or limits should be enforced at the proxy.
+
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the production runbook:
+container and host builds, HTTPS reverse-proxy setup, systemd installation,
+`/healthz` monitoring, SQLite backup and restore, upgrades, and the security
+checklist.
 
 ## Privacy, terms, and security
 

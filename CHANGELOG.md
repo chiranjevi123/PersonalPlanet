@@ -38,6 +38,15 @@ Phase 1: self-contained, reproducible production build.
 - Offline UX: persistent connection banner, retry of weather, Earth Pulse, and
   shared-globe refresh when connectivity returns, and a friendly shared-globe
   service-unreachable message.
+- Production deployment assets: a multi-stage non-root `Dockerfile` (Node build
+  stage plus Python 3.12 slim runtime with a `/healthz` healthcheck), a
+  `.dockerignore`, a `compose.yaml` with a loopback-only published port,
+  read-only root filesystem, dropped capabilities, and named database volume,
+  a hardened `deploy/personal-planet.service` systemd unit, and a
+  `deploy/Caddyfile` reverse-proxy template. A CI container job validates the
+  Compose file, builds the image, and smoke-tests `/healthz` and `/web/`.
+- Static deployment-artifact tests validating the container, Compose, systemd,
+  and Caddy files and their database/static-root separation.
 
 ### Changed
 

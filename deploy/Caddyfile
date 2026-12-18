@@ -1,0 +1,13 @@
+# Personal Planet reverse proxy. Replace the site address with your own domain;
+# Caddy obtains and renews the TLS certificate automatically.
+# Only enable HSTS (and especially includeSubDomains) after HTTPS is verified.
+planet.example.com {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}
