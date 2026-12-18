@@ -6,6 +6,7 @@ import {
   parseSharedInvite,
   parseSharedInviteFromHash,
   removeSharedEntry,
+  sharedApi,
   sharedMemberCityLabel,
   upsertSharedEntry,
 } from "./shared-globes.js";
@@ -53,4 +54,39 @@ test("shared member labels respect visibility modes", () => {
   );
   assert.equal(sharedMemberCityLabel({ mode: "region", region: "Canada" }), "Canada");
   assert.equal(sharedMemberCityLabel({ mode: "paused" }), "Sharing paused");
+});
+
+test("sharedApi turns network failures into a friendly offline error", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+  try {
+    await assert.rejects(
+      sharedApi("/api/globes/test"),
+      /Shared globe service is unreachable/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("sharedApi surfaces server error messages and JSON payloads", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (path) => {
+    if (String(path).includes("missing")) {
+      return {
+        ok: false,
+        status: 404,
+        json: async () => ({ error: "Globe not found." }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({ id: "g1" }) };
+  };
+  try {
+    assert.deepEqual(await sharedApi("/api/globes/g1"), { id: "g1" });
+    await assert.rejects(sharedApi("/api/globes/missing"), /Globe not found\./);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

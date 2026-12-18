@@ -13,6 +13,9 @@ This repository contains the web version. The original Python/OpenCV/MediaPipe d
 - **Earth Pulse** — USGS earthquakes, NASA EONET wildfires, and Open-Meteo/CAMS air-quality estimates.
 - **Guided missions**, postcard/video sharing (9:16), presentation mode, and an installable PWA with an offline app shell.
 
+- **Accessibility and offline states:** skip link, full keyboard tab navigation with arrow keys, visible focus, labelled controls, 44px mobile touch targets, a persistent offline banner, and clear retry/error states for weather, Earth Pulse, and shared globes.
+- **Performance budgets:** `npm run build` enforces per-module and total-tree limits; the Pixel-5 Playwright project enforces initial JS/asset byte budgets and a throttled boot-time budget.
+
 ## Quick start
 
 Requires Python 3.12+ and (for tests) Node.js 20+.

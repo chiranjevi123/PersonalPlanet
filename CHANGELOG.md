@@ -28,8 +28,16 @@ Phase 1: self-contained, reproducible production build.
   and failure artifacts.
 - Deterministic Playwright fixtures for the Open-Meteo, USGS, and NASA EONET
   feeds, so end-to-end runs do not depend on third-party availability.
-- Browser coverage for the minified `build/` output (including a no-CDN check)
-  and a Pixel-5 mobile layout smoke test.
+- Browser coverage for the minified `build/` output (including a no-CDN check),
+  a Pixel-5 layout and performance-budget test, an accessibility regression test
+  (accessible names, tab semantics with arrow keys, skip link), and offline/error
+  state tests for weather, Earth Pulse, and shared-globe backend failures.
+- Accessibility pass: skip link, roving tabindex and arrow-key support for all
+  tablists, `aria-selected` on tab controls, additional live regions, labelled
+  search, 44px mobile touch targets, and visible focus styles on all controls.
+- Offline UX: persistent connection banner, retry of weather, Earth Pulse, and
+  shared-globe refresh when connectivity returns, and a friendly shared-globe
+  service-unreachable message.
 - Expanded city catalogue (see `web/cities.js`).
 - Legal and operations documentation: `LICENSE` (MIT), `SECURITY.md`,
   `TERMS.md`, `CHANGELOG.md`, and `docs/DEPLOYMENT.md`.

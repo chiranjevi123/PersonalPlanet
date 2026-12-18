@@ -31,14 +31,19 @@ export function parseSharedInviteFromHash(hash) {
 }
 
 export async function sharedApi(path, { method = "GET", token = null, body = null } = {}) {
-  const response = await fetch(path, {
-    method,
-    headers: {
-      ...(body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { "X-Globe-Token": token } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: {
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { "X-Globe-Token": token } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error("Shared globe service is unreachable. Check your connection or start web/server.py, then try again.");
+  }
   let payload = null;
   try {
     payload = await response.json();

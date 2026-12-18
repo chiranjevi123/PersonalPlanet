@@ -630,8 +630,12 @@ function setPulseStatus(message) {
 }
 
 function updatePulseTabs() {
-  document.querySelectorAll("[data-pulse-layer]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.pulseLayer === pulseLayer);
+  const buttons = [...document.querySelectorAll("[data-pulse-layer]")];
+  buttons.forEach((button) => {
+    const active = button.dataset.pulseLayer === pulseLayer;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
   });
 }
 
@@ -2023,7 +2027,7 @@ function renderNicknameChips() {
 
 function renderRelationshipChips() {
   $("relationshipChips").innerHTML = RELATIONSHIPS.map((label) => `
-    <button type="button" class="chip ${label === draftRelationship ? "active" : ""}" data-relationship="${label}">${label}</button>
+    <button type="button" class="chip ${label === draftRelationship ? "active" : ""}" aria-pressed="${label === draftRelationship}" data-relationship="${label}">${label}</button>
   `).join("");
   document.querySelectorAll("[data-relationship]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -2034,8 +2038,8 @@ function renderRelationshipChips() {
 }
 
 function resultButton(city, selectedCityValue, attr) {
-  const selectedClass = selectedCityValue && cityKey(city) === cityKey(selectedCityValue) ? "selected" : "";
-  return `<button type="button" class="city-result ${selectedClass}" role="option" ${attr}="${cityKey(city)}"><span>${escapeHtml(city.name)}</span><small>${escapeHtml(city.country)} · ${escapeHtml(city.timezone)}</small></button>`;
+  const selected = Boolean(selectedCityValue && cityKey(city) === cityKey(selectedCityValue));
+  return `<button type="button" class="city-result ${selected ? "selected" : ""}" role="option" aria-selected="${selected}" ${attr}="${cityKey(city)}"><span>${escapeHtml(city.name)}</span><small>${escapeHtml(city.country)} · ${escapeHtml(city.timezone)}</small></button>`;
 }
 
 function renderCityResultsForInputs() {
@@ -2448,7 +2452,10 @@ function setShareFormat(format) {
   shareFormat = format === "video" ? "video" : "postcard";
   const isVideo = shareFormat === "video";
   document.querySelectorAll("[data-share-format]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.shareFormat === shareFormat);
+    const active = button.dataset.shareFormat === shareFormat;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
   });
   $("sharePreview").hidden = isVideo;
   $("shareCompositeCanvas").hidden = !isVideo || Boolean(recordedVideoBlob);
@@ -2899,6 +2906,8 @@ function setMode(mode) {
   $("handModeBtn").classList.toggle("active", mode === "hand");
   $("touchModeBtn").setAttribute("aria-selected", String(mode === "touch"));
   $("handModeBtn").setAttribute("aria-selected", String(mode === "hand"));
+  $("touchModeBtn").tabIndex = mode === "touch" ? 0 : -1;
+  $("handModeBtn").tabIndex = mode === "hand" ? 0 : -1;
   $("handPanel").hidden = mode !== "hand";
 
   if (mode === "touch") {
@@ -3178,7 +3187,12 @@ const CHEAT_CONTENT = {
 
 let cheatStyle = preferredHandStyle;
 function renderCheatSheet() {
-  document.querySelectorAll(".cheat-tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.style === cheatStyle));
+  document.querySelectorAll(".cheat-tab").forEach((tab) => {
+    const active = tab.dataset.style === cheatStyle;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
   const icons = { show: "✋", pinch: "◎", summon: "↗", move: "↔", rotate: "⟳", pause: "❚❚", spin: "↔", zoom: "＋", fly: "➤", people: "◎", share: "↗", hand: "✋" };
   $("cheatGrid").innerHTML = CHEAT_CONTENT[cheatStyle].map(([id, title, text]) => {
     const learned = learnedGestures.has(id);
@@ -3283,8 +3297,30 @@ function setupModalFocusManagement() {
   });
 }
 
+function setupTablists() {
+  document.querySelectorAll('[role="tablist"]').forEach((list) => {
+    list.addEventListener("keydown", (event) => {
+      const tabs = [...list.querySelectorAll('[role="tab"]')].filter(
+        (tab) => !tab.disabled && !tab.hidden && !tab.closest("[hidden]"),
+      );
+      const index = tabs.indexOf(document.activeElement);
+      if (index === -1) return;
+      let next = null;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = tabs[(index + 1) % tabs.length];
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = tabs[(index - 1 + tabs.length) % tabs.length];
+      else if (event.key === "Home") next = tabs[0];
+      else if (event.key === "End") next = tabs[tabs.length - 1];
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
+      next.click();
+    });
+  });
+}
+
 function wireUI() {
   setupModalFocusManagement();
+  setupTablists();
   $("selectionLauncher").addEventListener("click", toggleSelectionSheet);
   $("closeSelectionBtn").addEventListener("click", closeSelectionSheet);
   $("touchModeBtn").addEventListener("click", () => setMode("touch"));
@@ -3601,11 +3637,29 @@ function wirePwa() {
     toast("Personal Planet installed");
   });
 
+  const updateOfflineState = (offline) => {
+    const banner = $("connectionBanner");
+    if (banner) banner.hidden = !offline;
+  };
+  updateOfflineState(!navigator.onLine);
+
   window.addEventListener("offline", () => {
+    updateOfflineState(true);
     toast("You're offline — saved people and the globe still work");
   });
   window.addEventListener("online", () => {
-    toast("Back online");
+    updateOfflineState(false);
+    toast("Back online — refreshing live data");
+    const city = selectedCity();
+    if (city) {
+      const meta = $("selectionMeta");
+      if (meta) delete meta.dataset.cityKey;
+      updateWeatherForSelection(city);
+    }
+    if (layers.pulse) loadPulseLayer(pulseLayer, true);
+    if (activeSharedGlobeId && sharedEntry(activeSharedGlobeId)) {
+      refreshSharedGlobe(activeSharedGlobeId, { silent: true }).catch(() => undefined);
+    }
   });
 }
 

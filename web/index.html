@@ -17,6 +17,7 @@
 </head>
 <body>
   <div id="app">
+    <a class="skip-link" href="#stage">Skip to globe</a>
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"></div>
@@ -27,8 +28,8 @@
       </div>
 
       <div class="mode-toggle" role="tablist" aria-label="Control mode">
-        <button id="touchModeBtn" class="mode-btn active" type="button" role="tab" aria-selected="true">Touch</button>
-        <button id="handModeBtn" class="mode-btn" type="button" role="tab" aria-selected="false">Hand</button>
+        <button id="touchModeBtn" class="mode-btn active" type="button" role="tab" aria-selected="true" tabindex="0">Touch</button>
+        <button id="handModeBtn" class="mode-btn" type="button" role="tab" aria-selected="false" aria-controls="handPanel" tabindex="-1">Hand</button>
       </div>
 
       <div class="top-actions">
@@ -44,6 +45,10 @@
       </div>
     </header>
 
+    <div id="connectionBanner" class="connection-banner" role="status" aria-live="polite" hidden>
+      Offline — saved people and the globe still work. Weather, Earth Pulse, and shared globes update when you reconnect.
+    </div>
+
     <div id="layersPanel" class="layers-panel" hidden>
       <div class="layers-head">
         <strong>Globe layers</strong>
@@ -55,12 +60,12 @@
       <label class="toggle-row"><span>Clouds</span><input id="layerClouds" type="checkbox" checked /></label>
       <label class="toggle-row"><span>Stars</span><input id="layerStars" type="checkbox" checked /></label>
       <label class="toggle-row"><span>Earth Pulse</span><input id="layerPulse" type="checkbox" /></label>
-      <div class="pulse-tabs" aria-label="Earth Pulse layer">
-        <button type="button" class="pulse-tab active" data-pulse-layer="earthquakes">Quakes</button>
-        <button type="button" class="pulse-tab" data-pulse-layer="wildfires">Fires</button>
-        <button type="button" class="pulse-tab" data-pulse-layer="air_quality">Air Quality</button>
+      <div class="pulse-tabs" role="tablist" aria-label="Earth Pulse layer">
+        <button type="button" class="pulse-tab active" role="tab" aria-selected="true" tabindex="0" data-pulse-layer="earthquakes">Quakes</button>
+        <button type="button" class="pulse-tab" role="tab" aria-selected="false" tabindex="-1" data-pulse-layer="wildfires">Fires</button>
+        <button type="button" class="pulse-tab" role="tab" aria-selected="false" tabindex="-1" data-pulse-layer="air_quality">Air Quality</button>
       </div>
-      <p id="pulseStatus" class="pulse-status">Earth Pulse is off. Turn it on to load live public data.</p>
+      <p id="pulseStatus" class="pulse-status" role="status" aria-live="polite">Earth Pulse is off. Turn it on to load live public data.</p>
       <button id="pulseRefreshBtn" class="secondary-btn small" type="button">Refresh data</button>
     </div>
 
@@ -102,8 +107,8 @@
       </div>
     </div>
 
-    <main id="stage" aria-label="Interactive globe">
-      <div id="globeContainer" aria-label="3D Earth. Drag to rotate. Tap a pin or city."></div>
+    <main id="stage" aria-label="Interactive globe" tabindex="-1">
+      <div id="globeContainer" role="img" aria-label="3D Earth. Drag to rotate. Tap a pin or city."></div>
       <div id="markerLabel" class="marker-label" hidden></div>
       <div id="dragHint" class="drag-hint" aria-hidden="true">
         <span class="hint-hand"></span>
@@ -194,7 +199,7 @@
       <span class="launcher-chevron" aria-hidden="true">⌄</span>
     </button>
 
-    <section id="selectionSheet" class="selection-sheet" aria-live="polite" hidden>
+    <section id="selectionSheet" class="selection-sheet" aria-label="Person details" aria-live="polite" hidden>
       <button id="closeSelectionBtn" class="icon-btn small-icon sheet-close" type="button" aria-label="Close person panel">×</button>
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="selection-main">
@@ -261,7 +266,7 @@
       </div>
       <label class="search-row">
         <span aria-hidden="true">⌕</span>
-        <input id="peopleSearch" type="search" placeholder="Search a person or city" autocomplete="off" />
+        <input id="peopleSearch" type="search" placeholder="Search a person or city" aria-label="Search a person or city" autocomplete="off" />
       </label>
       <div id="circleFilters" class="circle-filters" aria-label="Filter people"></div>
       <div id="peopleList" class="people-list"></div>
@@ -335,7 +340,7 @@
           </div>
           <button id="closeSharedBtn" class="icon-btn small-icon" type="button" aria-label="Close shared globes">×</button>
         </div>
-        <p id="sharedStatus" class="shared-status">Shared globes need the local backend: run <code>python web/server.py --port 8000</code>.</p>
+        <p id="sharedStatus" class="shared-status" role="status" aria-live="polite">Shared globes need the local backend: run <code>python web/server.py --port 8000</code>.</p>
 
         <form id="createSharedForm">
           <h3 class="shared-section-title">Create a shared globe</h3>
@@ -412,11 +417,11 @@
           <button id="closeCheatSheetBtn" class="icon-btn small-icon" type="button" aria-label="Close gestures">×</button>
         </div>
         <div class="cheat-tabs" role="tablist" aria-label="Gesture style">
-          <button class="cheat-tab active" data-style="one" type="button">One hand</button>
-          <button class="cheat-tab" data-style="two" type="button">Two hands</button>
-          <button class="cheat-tab" data-style="touch" type="button">Touch</button>
+          <button class="cheat-tab active" type="button" role="tab" aria-selected="true" aria-controls="cheatGrid" tabindex="0" data-style="one">One hand</button>
+          <button class="cheat-tab" type="button" role="tab" aria-selected="false" aria-controls="cheatGrid" tabindex="-1" data-style="two">Two hands</button>
+          <button class="cheat-tab" type="button" role="tab" aria-selected="false" aria-controls="cheatGrid" tabindex="-1" data-style="touch">Touch</button>
         </div>
-        <div id="cheatGrid" class="cheat-grid"></div>
+        <div id="cheatGrid" class="cheat-grid" role="tabpanel" aria-label="Gesture reference"></div>
         <label class="toggle-row cheat-camera-row">
           <span>Turn camera off when leaving Hand mode</span>
           <input id="cameraAutoOffToggle" type="checkbox" checked />
@@ -434,8 +439,8 @@
           <button id="closeShareBtn" class="icon-btn small-icon" type="button" aria-label="Close share">×</button>
         </div>
         <div class="share-format-tabs" role="tablist" aria-label="Share format">
-          <button type="button" class="share-format-tab active" data-share-format="postcard">Postcard</button>
-          <button type="button" class="share-format-tab" data-share-format="video">9:16 Video</button>
+          <button type="button" class="share-format-tab active" role="tab" aria-selected="true" tabindex="0" data-share-format="postcard">Postcard</button>
+          <button type="button" class="share-format-tab" role="tab" aria-selected="false" tabindex="-1" data-share-format="video">9:16 Video</button>
         </div>
         <img id="sharePreview" class="share-preview" alt="Personal Planet postcard preview" />
         <canvas id="shareCompositeCanvas" class="share-preview" width="720" height="1280" hidden></canvas>
