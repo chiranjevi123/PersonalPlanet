@@ -18,9 +18,11 @@ export default defineConfig({
   ],
   use: {
     baseURL: BASE_URL,
-    trace: "retain-on-failure",
+    // Record diagnostics only when a retry is needed: continuous video/trace
+    // capture stalls WebGL readback on Windows CI software rendering.
+    trace: "on-first-retry",
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    video: "off",
     permissions: ["clipboard-read", "clipboard-write"],
   },
   projects: [

@@ -47,9 +47,14 @@ Phase 1: self-contained, reproducible production build.
   Compose file, builds the image, and smoke-tests `/healthz` and `/web/`.
 - Static deployment-artifact tests validating the container, Compose, systemd,
   and Caddy files and their database/static-root separation.
+- CI container job that validates the Compose file, builds the image, and
+  smoke-tests `/healthz`, `/web/`, and the image healthcheck.
 
 ### Changed
 
+- Playwright records trace/screenshot diagnostics on first retry instead of
+  continuously retaining video/trace for every test, avoiding WebGL readback
+  stalls and teardown timeouts on Windows CI software rendering.
 - Service worker (`pp-v5`) precaches only the lightweight app shell and
   Three.js; the ~19 MB MediaPipe bundle/WASM and hand model are cached on first
   Hand-mode use (and `/models/` is covered by runtime caching). Non-PWA E2E
