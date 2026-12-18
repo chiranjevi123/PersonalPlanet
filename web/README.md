@@ -1,6 +1,6 @@
 # Personal Planet — mobile-web version
 
-This is the mobile-first web version of the project. The original Python/OpenCV/MediaPipe desktop app has been retired and is preserved in git history (through commit `d4d37e4`); this folder contains the current product, built around the corrected positioning:
+This is the mobile-first web version of the project. The original Python/OpenCV/MediaPipe desktop app remains in the separate [HandOrbit](https://github.com/chiranjevi123/HandOrbit) repository; this folder contains the current product, built around the corrected positioning:
 
 > **Your people. Their time. One living planet.**
 

@@ -2,7 +2,7 @@
 
 A mobile-web-first 3D globe for the people who matter: where they are, what time it is for them, and when it is a good time to call. Built with Three.js, a small Python stdlib server, and SQLite. **No GPS, no exact addresses, no tracking.**
 
-This repository now contains the web version. The original Python/OpenCV/MediaPipe desktop prototype lives in the git history (through commit `d4d37e4`).
+This repository contains the web version. The original Python/OpenCV/MediaPipe desktop app is kept in the separate [HandOrbit](https://github.com/chiranjevi123/HandOrbit) repository.
 
 ## Features
 
