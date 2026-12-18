@@ -72,6 +72,7 @@ npm run test:e2e
 - `npm run test:e2e:headed` runs visibly; `npm run test:e2e:ui` opens interactive UI mode; `npm run test:e2e:report` opens the HTML report.
 - Covered journeys: Explore mission card minimize/restore/End/Escape/completion, adding a person + persistence + relationship guidance, shared-globe create → guest join (region mode) → pin update → owner removes guest → export → token rotation → owner delete, PWA manifest + offline app shell, modal focus trap/restore, security headers + static lockdown, the minified build, and a Pixel-5 mobile layout smoke test.
 - CI runs the same suites on Windows, Ubuntu, and macOS with Node 20 and Python 3.12.
+- External weather and Earth Pulse feeds are intercepted with fixtures (`e2e/fixtures.mjs`), so E2E is deterministic and does not depend on third-party availability.
 - E2E artifacts (`test-results/`, `playwright-report/`) are git-ignored.
 - CI uploads `playwright-report/` and failure artifacts (`test-results/`: traces, screenshots, videos, `error-context.md`) as downloadable GitHub Actions artifacts on every run.
 

@@ -1,9 +1,12 @@
 import { expect } from "@playwright/test";
 
+import { stubExternalApis } from "./fixtures.mjs";
+
 export const SHARED_REGISTRY_KEY = "personal-planet-shared-globes-v1";
 export const PEOPLE_STORAGE_KEY = "personal-planet-people-v2";
 
 export async function openApp(page) {
+  await stubExternalApis(page);
   await page.goto("/web/");
   await page.waitForFunction(
     () => document.getElementById("selectionTime")?.textContent !== "--:--",
