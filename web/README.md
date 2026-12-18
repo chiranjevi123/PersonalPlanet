@@ -148,6 +148,7 @@ The shared-globe backend is a single stdlib Python process backed by SQLite, int
 ## Implemented in this first web build
 
 - Touch-first 3D globe using web-optimized derivatives in `web/assets/` (4096px Earth, smoothed 2048px clouds)
+- 101-city catalogue across 33 countries, validated by tests for unique keys/aliases, valid IANA timezones, country centroids, coordinates, and gallery photo paths
 - Orthographic globe framing and custom shader day/night + cloud blending, modelled on the Python renderer's softer shading
 - Drag to spin, tap pins/cities, pinch or wheel to zoom
 - Solar day/night lighting using the same NOAA-style solar subpoint approach as the original desktop app

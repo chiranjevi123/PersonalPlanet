@@ -9,7 +9,7 @@
     "lint": "eslint web scripts e2e",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "verify": "npm run lint && npm run typecheck && npm run build && npm run test:web",
-    "test:web": "node --test web/gesture-engine.test.mjs web/earth-pulse.test.mjs web/shared-globes.test.mjs web/timeutils.test.mjs",
+    "test:web": "node --test web/cities.test.mjs web/gesture-engine.test.mjs web/earth-pulse.test.mjs web/shared-globes.test.mjs web/timeutils.test.mjs",
     "pretest:e2e": "npm run build",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
