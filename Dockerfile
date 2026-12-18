@@ -21,8 +21,9 @@ RUN groupadd --gid 10001 personalplanet \
     && chmod 750 /var/lib/personal-planet
 
 COPY --from=build /src/build /app/build
-COPY web/server.py /app/web/server.py
-RUN chmod -R a+rX /app && chmod 644 /app/web/server.py
+# server.py loads cities.js and country-centroids.json from its own directory.
+COPY web/server.py web/cities.js web/country-centroids.json /app/web/
+RUN chmod -R a+rX /app && chmod 644 /app/web/server.py /app/web/cities.js /app/web/country-centroids.json
 
 USER personalplanet
 VOLUME ["/var/lib/personal-planet"]

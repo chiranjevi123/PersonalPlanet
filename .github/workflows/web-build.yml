@@ -98,6 +98,7 @@ jobs:
       - name: Smoke-test container health and app shell
         run: |
           docker run -d --name pp-smoke --health-interval=2s --health-timeout=3s --health-retries=15 --health-start-period=2s -p 127.0.0.1:8000:8000 personal-planet:ci
+          trap 'docker logs pp-smoke || true' EXIT
           for attempt in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8000/healthz > /tmp/healthz.json; then
               break
@@ -114,7 +115,6 @@ jobs:
             sleep 1
           done
           docker inspect --format '{{.State.Health.Status}}' pp-smoke | grep -qx healthy
-          docker logs pp-smoke
 
       - name: Clean up smoke container
         if: always()

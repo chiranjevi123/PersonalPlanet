@@ -34,7 +34,10 @@ class DeploymentArtifactTests(unittest.TestCase):
         self.assertIn("RUN npm run build", dockerfile)
         self.assertIn("FROM python:3.12-slim-bookworm", dockerfile)
         self.assertIn("COPY --from=build /src/build /app/build", dockerfile)
-        self.assertIn("COPY web/server.py /app/web/server.py", dockerfile)
+        self.assertIn(
+            "COPY web/server.py web/cities.js web/country-centroids.json /app/web/",
+            dockerfile,
+        )
         self.assertRegex(dockerfile, r"(?m)^USER personalplanet$")
         self.assertIn("HEALTHCHECK", dockerfile)
         self.assertIn("/healthz", dockerfile)
