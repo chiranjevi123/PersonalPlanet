@@ -68,9 +68,20 @@ var/            local SQLite database (git-ignored)
 
 Serve `web/` and the API from `web/server.py` (or put a reverse proxy in front of it). Keep the SQLite file on persistent storage outside any static root, back it up regularly, and enforce per-client rate limits at the proxy if you run multiple instances. The service worker never caches `/api/` traffic. A reverse proxy must forward the client address used for rate limiting, or limits should be enforced at the proxy.
 
-## Privacy
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the production runbook: build and serve the minified output, HTTPS reverse-proxy examples, systemd, `/healthz` monitoring, SQLite backup and restore, upgrades, and the security checklist.
 
-Personal Planet stores city-level pins only. My People and shared-globe tokens live in the browser's `localStorage`; shared globes store display names, city keys, visibility mode, timestamps, and hashed tokens. Access logs contain only method, route shape, and status. See [`web/privacy.html`](web/privacy.html) for the full data and third-party disclosure.
+## Privacy, terms, and security
+
+Personal Planet stores city-level pins only. My People and shared-globe tokens live in the browser's `localStorage`; shared globes store display names, city keys, visibility mode, timestamps, and hashed tokens. Access logs contain only method, route shape, and status. See [`web/privacy.html`](web/privacy.html) for the full data and third-party disclosure and [`web/terms.html`](web/terms.html) for the plain-language terms of use.
+
+- [`LICENSE`](LICENSE) — MIT licence.
+- [`SECURITY.md`](SECURITY.md) — supported versions and private vulnerability reporting.
+- [`TERMS.md`](TERMS.md) — full terms of use (source for `web/terms.html`).
+- [`CHANGELOG.md`](CHANGELOG.md) — release history; the project follows Semantic Versioning (see the versioning policy below).
+
+### Versioning
+
+Version numbers follow [Semantic Versioning](https://semver.org/). `MAJOR` covers breaking changes to shared-globe APIs, storage formats, or deployment requirements; `MINOR` covers user-facing features and backwards-compatible additions; `PATCH` covers fixes and security updates. Record every release in `CHANGELOG.md`, keep the `package.json` version and `CHANGELOG.md` in sync, and bump the service-worker `VERSION` in `web/sw.js` when changing the precached shell.
 
 ## Credits
 

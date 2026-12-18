@@ -142,7 +142,8 @@ The shared-globe backend is a single stdlib Python process backed by SQLite, int
 - **CSP allowlist:** `script-src` is `'self' 'wasm-unsafe-eval'` (no CDN); `connect-src` allows only `'self'`, Open-Meteo, USGS, and NASA EONET. All Three.js/MediaPipe assets are vendored under `web/vendor/`. `style-src` allows inline styles for library compatibility.
 - **Region privacy:** region-only pins use country-level centres from `web/country-centroids.json`, never the member's chosen city or the city catalogue. Unknown countries get the region label with no coordinates.
 - **Moderation:** owners can remove any member pin from the members list; members can leave or rotate their device token; the owner recovery key can be copied from the shared-globe list (it is device-local, so store it safely).
-- **Privacy page:** `web/privacy.html` (linked from the people drawer) documents local/server storage and every third-party request.
+- **Privacy page:** `web/privacy.html` (linked from the people drawer) documents local/server storage and every third-party request. `web/terms.html` covers acceptable use, ownership, and data disclaimers.
+- **Legal and ops docs:** see `LICENSE`, `SECURITY.md`, `TERMS.md`, `CHANGELOG.md`, and `docs/DEPLOYMENT.md` (build, HTTPS proxy, `/healthz` monitoring, backup/restore, upgrades).
 - **No GPS:** nothing in the client or API asks for device location; camera frames stay in the browser and video exports contain only the globe plus the hand skeleton.
 
 ## Implemented in this first web build

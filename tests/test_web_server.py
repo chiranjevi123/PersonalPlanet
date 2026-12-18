@@ -421,6 +421,16 @@ class ServerHardeningTests(unittest.TestCase):
             privacy = response.read().decode("utf-8")
         self.assertIn("Third-party requests", privacy)
         self.assertIn("Open-Meteo", privacy)
+        self.assertIn("terms.html", privacy)
+
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/web/terms.html", timeout=10
+        ) as response:
+            self.assertEqual(response.headers["Cache-Control"], "no-cache")
+            terms = response.read().decode("utf-8")
+        self.assertIn("Terms of use", terms)
+        self.assertIn("Earth Pulse is informational only", terms)
+        self.assertIn("Acceptable use", terms)
 
         created = self.store.create_globe("Header Globe")
         request = urllib.request.Request(

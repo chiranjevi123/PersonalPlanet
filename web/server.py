@@ -818,7 +818,7 @@ def make_handler(
             self.send_header("Content-Type", content_types.get(resolved_target.suffix.lower(), "application/octet-stream"))
             self.send_header("Content-Length", str(len(data)))
             self._security_headers()
-            if resolved_target.name in {"sw.js", "index.html", "manifest.webmanifest", "privacy.html"}:
+            if resolved_target.name in {"sw.js", "index.html", "manifest.webmanifest", "privacy.html", "terms.html"}:
                 # Always revalidate the shell so installs and updates pick up changes.
                 self.send_header("Cache-Control", "no-cache")
             self.end_headers()
