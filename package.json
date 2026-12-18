@@ -5,13 +5,23 @@
   "type": "module",
   "description": "Personal Planet mobile web app and shared-globe backend",
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "lint": "eslint web scripts e2e",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "verify": "npm run lint && npm run typecheck && npm run build && npm run test:web",
     "test:web": "node --test web/gesture-engine.test.mjs web/earth-pulse.test.mjs web/shared-globes.test.mjs web/timeutils.test.mjs",
+    "pretest:e2e": "npm run build",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "^7.1.2"
   }
 }

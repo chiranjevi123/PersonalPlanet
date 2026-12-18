@@ -46,6 +46,19 @@ npm run test:web
 python -m unittest discover -s tests
 ```
 
+Quality checks and the reproducible build:
+
+```powershell
+npm run lint       # ESLint (web modules, scripts, E2E specs)
+npm run typecheck  # TypeScript checks for the pure logic modules
+npm run build      # minified deployable tree in build/
+npm run verify     # lint + typecheck + build + helper tests
+```
+
+- `npm run build` minifies each ES module into `build/web/` and copies `assets/` and `models/` next to it. The source `web/` folder is untouched, so `python web/server.py` still serves the unminified app.
+- To serve the built output: `python web/server.py --web-root build/web --root build`. Its size budget fails the build if any module or the total tree grows too large.
+- `web/vendor/` (Three.js, MediaPipe) is copied verbatim; the build verifies the shell contains no CDN URLs.
+
 Browser end-to-end tests (Playwright drives real Chromium against `web/server.py`):
 
 ```powershell
@@ -54,9 +67,11 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-- The E2E config starts its own server on `http://127.0.0.1:8123` with a disposable `.e2e-data/globes.sqlite3` database.
+- `npm run test:e2e` runs `npm run build` first; `e2e/build.spec.mjs` then starts a second server against `build/web` and verifies the minified app renders with no CDN requests.
+- The main E2E config starts its own server on `http://127.0.0.1:8123` with a disposable `.e2e-data/globes.sqlite3` database.
 - `npm run test:e2e:headed` runs visibly; `npm run test:e2e:ui` opens interactive UI mode; `npm run test:e2e:report` opens the HTML report.
-- Covered journeys: Explore mission card minimize/restore/End/Escape/completion, adding a person + persistence + relationship guidance, shared-globe create → guest join (region mode) → pin update → owner removes guest → export → token rotation → owner delete, PWA manifest + offline app shell, modal focus trap/restore, security headers + static lockdown, and a Pixel-5 mobile layout smoke test.
+- Covered journeys: Explore mission card minimize/restore/End/Escape/completion, adding a person + persistence + relationship guidance, shared-globe create → guest join (region mode) → pin update → owner removes guest → export → token rotation → owner delete, PWA manifest + offline app shell, modal focus trap/restore, security headers + static lockdown, the minified build, and a Pixel-5 mobile layout smoke test.
+- CI runs the same suites on Windows, Ubuntu, and macOS with Node 20 and Python 3.12.
 - E2E artifacts (`test-results/`, `playwright-report/`) are git-ignored.
 - CI uploads `playwright-report/` and failure artifacts (`test-results/`: traces, screenshots, videos, `error-context.md`) as downloadable GitHub Actions artifacts on every run.
 

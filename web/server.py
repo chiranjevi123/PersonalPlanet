@@ -548,6 +548,8 @@ def make_handler(
     limiter: RateLimiter | None = None,
     create_limiter: RateLimiter | None = None,
     read_limiter: RateLimiter | None = None,
+    web_root: Path = WEB_ROOT,
+    root: Path = ROOT,
 ):
     class Handler(BaseHTTPRequestHandler):
         server_version = "PersonalPlanet/1.1"
@@ -770,14 +772,14 @@ def make_handler(
                 relative = decoded.removeprefix("/web/")
                 if relative.split("/", 1)[0].lower() == "data":
                     raise ApiError("File not found.", 404)
-                target = WEB_ROOT / relative
-                allowed_root = WEB_ROOT
+                target = web_root / relative
+                allowed_root = web_root
             elif decoded.startswith("/assets/"):
-                target = ROOT / decoded.lstrip("/")
-                allowed_root = ROOT / "assets"
+                target = root / decoded.lstrip("/")
+                allowed_root = root / "assets"
             elif decoded.startswith("/models/"):
-                target = ROOT / decoded.lstrip("/")
-                allowed_root = ROOT / "models"
+                target = root / decoded.lstrip("/")
+                allowed_root = root / "models"
             else:
                 raise ApiError("File not found.", 404)
 
@@ -850,6 +852,14 @@ def main() -> int:
         "--max-members", type=int, default=50,
         help="Maximum members per shared globe.",
     )
+    parser.add_argument(
+        "--web-root", default=str(WEB_ROOT),
+        help="Directory containing the web shell (use build/web for the minified build).",
+    )
+    parser.add_argument(
+        "--root", default=str(ROOT),
+        help="Directory containing assets/ and models/ (use build for the minified build).",
+    )
     args = parser.parse_args()
 
     store = GlobeStore(
@@ -862,9 +872,17 @@ def main() -> int:
     read_limiter = RateLimiter(limit=max(1, args.read_rate_limit), window_seconds=60)
     server = ThreadingHTTPServer(
         (args.host, args.port),
-        make_handler(store, limiter, create_limiter, read_limiter),
+        make_handler(
+            store,
+            limiter,
+            create_limiter,
+            read_limiter,
+            web_root=Path(args.web_root),
+            root=Path(args.root),
+        ),
     )
     print(f"Personal Planet running at http://{args.host}:{args.port}/web/")
+    print(f"Web root: {Path(args.web_root)} · Assets root: {Path(args.root)}")
     print(f"Health check: http://{args.host}:{args.port}/healthz")
     print(f"Shared-globe database: {Path(args.db)}")
     try:

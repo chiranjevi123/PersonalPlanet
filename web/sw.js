@@ -1,3 +1,4 @@
+// @ts-nocheck - service worker globals are typed separately from the DOM app.
 // Personal Planet offline app-shell service worker.
 // Bump VERSION when shipping incompatible shell changes to reset old caches.
 const VERSION = "pp-v4";

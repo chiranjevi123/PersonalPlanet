@@ -4,6 +4,7 @@ __pycache__/
 .DS_Store
 var/
 web/data/
+build/
 node_modules/
 .e2e-data/
 test-results/

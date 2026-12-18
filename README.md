@@ -40,14 +40,18 @@ python web/server.py --port 8000 --db var/globes.sqlite3 --invite-ttl-hours 168 
 # Python server + privacy/security regression tests
 python -m unittest discover -s tests -v
 
-# Web helper unit tests (gestures, time, pulse, shared globes)
-npm run test:web
+# Lint, type check, build, and web helper unit tests
+npm run verify
 
-# Browser E2E (starts the server automatically on port 8123)
+# Browser E2E (builds first, then starts the server on port 8123)
 npm run test:e2e
 ```
 
-Playwright runs a desktop Chromium project plus a Pixel 5 mobile project. See `web/README.md` for reporting, headed/UI modes, and CI notes.
+`npm run build` produces a minified deployable tree in `build/`; serve it with
+`python web/server.py --web-root build/web --root build`. Playwright runs a
+desktop Chromium project plus a Pixel 5 mobile project and also verifies the
+built output. CI runs everything on Windows, Ubuntu, and macOS. See
+`web/README.md` for reporting, headed/UI modes, and CI notes.
 
 ## Project layout
 

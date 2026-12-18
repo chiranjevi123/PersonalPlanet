@@ -1,3 +1,4 @@
+// @ts-nocheck - vendored dependency, not part of app type checking.
 /**
  * @license
  * Copyright 2010-2023 Three.js Authors

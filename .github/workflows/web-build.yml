@@ -12,7 +12,12 @@ permissions:
 
 jobs:
   web:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -23,7 +28,6 @@ jobs:
           python-version: "3.12"
 
       - name: Run Python server and security tests
-        shell: pwsh
         run: |
           python -m py_compile web/server.py
           python -m unittest discover -s tests -v
@@ -34,26 +38,29 @@ jobs:
           node-version: "20"
           cache: npm
 
-      - name: Install web test dependencies
-        shell: pwsh
+      - name: Install dependencies
         run: npm ci
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~\AppData\Local\ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Lint
+        run: npm run lint
 
-      - name: Install Playwright Chromium
-        shell: pwsh
-        run: npx playwright install chromium
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build minified deployable output
+        run: npm run build
 
       - name: Run web helper tests
-        shell: pwsh
         run: npm run test:web
 
-      - name: Run browser E2E tests
-        shell: pwsh
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Install browser system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: npx playwright install-deps chromium
+
+      - name: Run browser E2E tests (including built output)
         env:
           PP_PYTHON: python
         run: npx playwright test
@@ -62,7 +69,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.os }}
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore
@@ -71,7 +78,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results
+          name: playwright-test-results-${{ matrix.os }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
